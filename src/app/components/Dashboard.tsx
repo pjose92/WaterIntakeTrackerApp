@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
 import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 
 interface DashboardProps {
   accessToken: string;
@@ -767,11 +769,10 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                 <label htmlFor="singleDate" className="block text-gray-700 mb-2">
                   Select Date
                 </label>
-                <input
+                <DatePicker
                   id="singleDate"
-                  type="date"
-                  value={formatDateForInput(selectedDate)}
-                  onChange={(e) => setSelectedDate(new Date(e.target.value))}
+                  selected={selectedDate}
+                  onChange={(date) => setSelectedDate(date as Date)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -783,11 +784,10 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   <label htmlFor="startDate" className="block text-gray-700 mb-2">
                     Start Date
                   </label>
-                  <input
+                  <DatePicker
                     id="startDate"
-                    type="date"
-                    value={formatDateForInput(startDate)}
-                    onChange={(e) => setStartDate(new Date(e.target.value))}
+                    selected={startDate}
+                    onChange={(date) => setStartDate(date as Date)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -795,11 +795,10 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   <label htmlFor="endDate" className="block text-gray-700 mb-2">
                     End Date
                   </label>
-                  <input
+                  <DatePicker
                     id="endDate"
-                    type="date"
-                    value={formatDateForInput(endDate)}
-                    onChange={(e) => setEndDate(new Date(e.target.value))}
+                    selected={endDate}
+                    onChange={(date) => setEndDate(date as Date)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
