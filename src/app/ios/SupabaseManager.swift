@@ -65,4 +65,25 @@ class SupabaseManager: ObservableObject {
         
         _ = try await URLSession.shared.data(for: request)
     }
+
+    func deleteAccount() async throws {
+        guard let token = sessionToken else { return }
+        
+        var request = URLRequest(url: URL(string: "\(baseUrl)/delete-account")!)
+        request.httpMethod = "DELETE"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
+            let errorMsg = String(data: data, encoding: .utf8) ?? "Unknown error"
+            throw NSError(domain: "SupabaseManager", code: 1, userInfo: [NSLocalizedDescriptionKey: errorMsg])
+        }
+        
+        // Success: clear local state
+        DispatchQueue.main.async {
+            self.sessionToken = nil
+            self.isAuthenticated = false
+        }
+    }
 }

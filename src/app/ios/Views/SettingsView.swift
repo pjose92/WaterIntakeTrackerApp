@@ -11,6 +11,8 @@ struct SettingsView: View {
     @State private var reminderInterval: Int = 60
     @State private var phoneNumber: String = ""
     @State private var isSaving = false
+    @State private var showDeleteConfirmation = false
+    @State private var isDeleting = false
     
     var body: some View {
         NavigationView {
@@ -58,21 +60,41 @@ struct SettingsView: View {
                             Text("Save Changes")
                                 .frame(maxWidth: .infinity)
                                 .foregroundColor(.white)
+                                .fontWeight(.bold)
                         }
                     }
                     .listRowBackground(Color.blue)
                 }
                 
-                Section {
-                    Button("Sign Out", role: .destructive) {
+                Section(header: Text("Account Management")) {
+                    Button("Sign Out") {
                         manager.isAuthenticated = false
                         manager.sessionToken = nil
                         dismiss()
+                    }
+                    .foregroundColor(.blue)
+
+                    Button(role: .destructive) {
+                        showDeleteConfirmation = true
+                    } label: {
+                        if isDeleting {
+                            ProgressView()
+                        } else {
+                            Text("Delete Account")
+                        }
                     }
                 }
             }
             .navigationTitle("Settings")
             .navigationBarItems(trailing: Button("Done") { dismiss() })
+            .alert("Delete Account?", isPresented: $showDeleteConfirmation) {
+                Button("Cancel", role: .cancel) { }
+                Button("Delete Everything", role: .destructive) {
+                    performAccountDeletion()
+                }
+            } message: {
+                Text("Are you sure you want to delete your account? All your hydration history and profile data will be permanently lost. You can always sign up again in the future.")
+            }
             .onAppear {
                 if let p = profile {
                     selectedGender = p.gender
@@ -105,6 +127,20 @@ struct SettingsView: View {
             } catch {
                 print("Error saving: \(error)")
                 isSaving = false
+            }
+        }
+    }
+
+    func performAccountDeletion() {
+        isDeleting = true
+        Task {
+            do {
+                try await manager.deleteAccount()
+                isDeleting = false
+                dismiss()
+            } catch {
+                print("Error deleting account: \(error)")
+                isDeleting = false
             }
         }
     }

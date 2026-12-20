@@ -288,4 +288,34 @@ app.post('/make-server-9f8cc048/send-reminder', async (c) => {
   }
 });
 
+// Delete user account and data
+app.delete('/make-server-9f8cc048/delete-account', async (c) => {
+  try {
+    const accessToken = c.req.header('Authorization')?.split(' ')[1];
+    const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken);
+
+    if (!user?.id || authError) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+
+    const userId = user.id;
+
+    // 1. Delete KV data
+    await kv.mdel([`profile:${userId}`, `water-entries:${userId}`]);
+
+    // 2. Delete user from Supabase Auth
+    const { error: deleteError } = await supabase.auth.admin.deleteUser(userId);
+
+    if (deleteError) {
+      console.error('Error deleting user from auth:', deleteError);
+      return c.json({ error: 'Failed to delete user account' }, 500);
+    }
+
+    return c.json({ success: true });
+  } catch (error: any) {
+    console.error('Error in delete account flow:', error);
+    return c.json({ error: error.message || 'Failed to delete account' }, 500);
+  }
+});
+
 Deno.serve(app.fetch);
