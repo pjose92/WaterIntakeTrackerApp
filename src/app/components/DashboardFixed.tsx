@@ -345,6 +345,8 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const totalTodayCups = todayEntries.reduce((sum, entry) => sum + entry.amount, 0);
   const totalTodayInUnit = profile ? convertFromCups(totalTodayCups, profile.unit) : totalTodayCups;
   const progressPercentage = Math.min((totalTodayCups / dailyGoalCups) * 100, 100);
+  const strokeDasharray = 2 * Math.PI * 90;
+  const strokeDashoffset = strokeDasharray - (strokeDasharray * progressPercentage) / 100;
 
   const quickAddAmount1 = profile?.presets?.[0] ? convertFromCups(profile.presets[0], profile.unit) : (profile?.unit === 'oz' ? 8 : profile?.unit === 'liters' ? 0.25 : 1);
   const quickAddAmount2 = profile?.presets?.[1] ? convertFromCups(profile.presets[1], profile.unit) : (profile?.unit === 'oz' ? 16 : profile?.unit === 'liters' ? 0.5 : 2);
@@ -792,12 +794,47 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             </div>
           </div>
 
-          <div className="mb-6">
-            <div className="w-full bg-gray-200 dark:bg-slate-800 rounded-full h-4 overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-blue-400 to-cyan-500 h-full rounded-full transition-all duration-500"
-                style={{ width: `${progressPercentage}%` }}
-              ></div>
+          <div className="flex flex-col items-center justify-center mb-8 relative py-4">
+            <svg className="w-64 h-64 transform -rotate-90">
+              <circle
+                cx="128"
+                cy="128"
+                r="90"
+                stroke="currentColor"
+                strokeWidth="16"
+                fill="transparent"
+                className="text-gray-200 dark:text-slate-800"
+              />
+              <motion.circle
+                cx="128"
+                cy="128"
+                r="90"
+                stroke="url(#blueGradient)"
+                strokeWidth="16"
+                fill="transparent"
+                strokeDasharray={strokeDasharray}
+                initial={{ strokeDashoffset: strokeDasharray }}
+                animate={{ strokeDashoffset }}
+                transition={{ duration: 1, ease: "easeOut" }}
+                strokeLinecap="round"
+              />
+              <defs>
+                <linearGradient id="blueGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#60a5fa" />
+                  <stop offset="100%" stopColor="#06b6d4" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-4xl font-bold text-gray-900 dark:text-white">
+                {totalTodayInUnit.toFixed(1)}
+              </span>
+              <span className="text-gray-500 dark:text-gray-400 text-sm font-medium">
+                {getUnitLabel(profile.unit)}
+              </span>
+              <div className="mt-2 px-3 py-1 bg-blue-100 dark:bg-blue-900/30 rounded-full text-blue-600 dark:text-blue-400 text-xs font-bold">
+                {Math.round(progressPercentage)}%
+              </div>
             </div>
           </div>
 

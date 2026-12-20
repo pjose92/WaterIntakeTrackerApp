@@ -12,6 +12,24 @@ export default function App() {
   const [hasProfile, setHasProfile] = useState(false);
 
   useEffect(() => {
+    // PWA Meta Tags
+    const metaTitle = document.createElement('meta');
+    metaTitle.name = 'apple-mobile-web-app-capable';
+    metaTitle.content = 'yes';
+    document.head.appendChild(metaTitle);
+
+    const metaStatus = document.createElement('meta');
+    metaStatus.name = 'apple-mobile-web-app-status-bar-style';
+    metaStatus.content = 'black-translucent';
+    document.head.appendChild(metaStatus);
+
+    const metaName = document.createElement('meta');
+    metaName.name = 'apple-mobile-web-app-title';
+    metaName.content = 'HydroTracker';
+    document.head.appendChild(metaName);
+  }, []);
+
+  useEffect(() => {
     // Check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
