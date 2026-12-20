@@ -240,7 +240,58 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     }
   };
 
+  // Helper functions for unit conversion
+  const convertFromCups = (cups: number, unit: Unit): number => {
+    if (unit === 'oz') return cups * 8;
+    if (unit === 'liters') return cups * 0.24;
+    return cups;
+  };
+
+  const convertToCups = (amount: number, unit: Unit): number => {
+    if (unit === 'oz') return amount / 8;
+    if (unit === 'liters') return amount / 0.24;
+    return amount;
+  };
+
+  const getUnitLabel = (unit: Unit): string => {
+    if (unit === 'oz') return 'oz';
+    if (unit === 'liters') return 'L';
+    return 'cups';
+  };
+
+  // Calculate values that depend on profile
+  const dailyGoalCups = profile ? (profile.gender === 'male' ? 15.5 : 11.5) : 15.5;
+  const dailyGoalInUnit = profile ? convertFromCups(dailyGoalCups, profile.unit) : dailyGoalCups;
+
+  // Calculate today's total
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayTimestamp = today.getTime();
+
+  const todayEntries = entries.filter((entry) => entry.timestamp >= todayTimestamp);
+  const totalTodayCups = todayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+  const totalTodayInUnit = profile ? convertFromCups(totalTodayCups, profile.unit) : totalTodayCups;
+  const progressPercentage = Math.min((totalTodayCups / dailyGoalCups) * 100, 100);
+
+  const quickAddAmount1 = profile ? (profile.unit === 'oz' ? 8 : profile.unit === 'liters' ? 0.25 : 1) : 1;
+  const quickAddAmount2 = profile ? (profile.unit === 'oz' ? 16 : profile.unit === 'liters' ? 0.5 : 2) : 2;
+
+  // Check if goal is reached and trigger celebration
+  useEffect(() => {
+    if (!profile) return;
+    
+    const goalReached = progressPercentage >= 100;
+    
+    if (goalReached && !lastGoalReached) {
+      setShowCelebration(true);
+      setTimeout(() => setShowCelebration(false), 5000); // Hide after 5 seconds
+    }
+    
+    setLastGoalReached(goalReached);
+  }, [progressPercentage, profile]);
+
   const getWeeklyData = () => {
+    if (!profile) return [];
     const weekData = [];
     const currentDate = new Date();
     
@@ -292,6 +343,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   };
 
   const getChartData = () => {
+    if (!profile) return [];
     const chartData = [];
     const daysToShow = 14; // Last 14 days
     const currentDate = new Date();
@@ -335,53 +387,6 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
       </div>
     );
   }
-
-  // Helper functions for unit conversion
-  const convertFromCups = (cups: number, unit: Unit): number => {
-    if (unit === 'oz') return cups * 8;
-    if (unit === 'liters') return cups * 0.24;
-    return cups;
-  };
-
-  const convertToCups = (amount: number, unit: Unit): number => {
-    if (unit === 'oz') return amount / 8;
-    if (unit === 'liters') return amount / 0.24;
-    return amount;
-  };
-
-  const getUnitLabel = (unit: Unit): string => {
-    if (unit === 'oz') return 'oz';
-    if (unit === 'liters') return 'L';
-    return 'cups';
-  };
-
-  const dailyGoalCups = profile.gender === 'male' ? 15.5 : 11.5;
-  const dailyGoalInUnit = convertFromCups(dailyGoalCups, profile.unit);
-
-  // Calculate today's total
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayTimestamp = today.getTime();
-
-  const todayEntries = entries.filter((entry) => entry.timestamp >= todayTimestamp);
-  const totalTodayCups = todayEntries.reduce((sum, entry) => sum + entry.amount, 0);
-  const totalTodayInUnit = convertFromCups(totalTodayCups, profile.unit);
-  const progressPercentage = Math.min((totalTodayCups / dailyGoalCups) * 100, 100);
-
-  const quickAddAmount1 = profile.unit === 'oz' ? 8 : profile.unit === 'liters' ? 0.25 : 1;
-  const quickAddAmount2 = profile.unit === 'oz' ? 16 : profile.unit === 'liters' ? 0.5 : 2;
-
-  // Check if goal is reached and trigger celebration
-  useEffect(() => {
-    const goalReached = progressPercentage >= 100;
-    
-    if (goalReached && !lastGoalReached) {
-      setShowCelebration(true);
-      setTimeout(() => setShowCelebration(false), 5000); // Hide after 5 seconds
-    }
-    
-    setLastGoalReached(goalReached);
-  }, [progressPercentage]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 p-4 pb-24">
