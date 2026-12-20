@@ -732,7 +732,120 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             <div className="flex gap-2">
               <button
                 onClick={() => setViewMode('today')}
-                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${\n                  viewMode === 'today'\n                    ? 'bg-blue-500 text-white'\n                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'\n                }`}\n              >\n                Today\n              </button>\n              <button\n                onClick={() => setViewMode('date')}\n                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${\n                  viewMode === 'date'\n                    ? 'bg-blue-500 text-white'\n                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'\n                }`}\n              >\n                Specific Date\n              </button>\n              <button\n                onClick={() => setViewMode('range')}\n                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${\n                  viewMode === 'range'\n                    ? 'bg-blue-500 text-white'\n                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'\n                }`}\n              >\n                Date Range\n              </button>\n            </div>\n\n            {viewMode === 'date' && (\n              <div>\n                <label htmlFor="singleDate" className="block text-gray-700 mb-2">\n                  Select Date\n                </label>\n                <input\n                  id="singleDate"\n                  type="date"\n                  value={formatDateForInput(selectedDate)}\n                  onChange={(e) => setSelectedDate(new Date(e.target.value))}\n                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"\n                />\n              </div>\n            )}\n\n            {viewMode === 'range' && (\n              <div className="grid grid-cols-2 gap-4">\n                <div>\n                  <label htmlFor="startDate" className="block text-gray-700 mb-2">\n                    Start Date\n                  </label>\n                  <input\n                    id="startDate"\n                    type="date"\n                    value={formatDateForInput(startDate)}\n                    onChange={(e) => setStartDate(new Date(e.target.value))}\n                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"\n                  />\n                </div>\n                <div>\n                  <label htmlFor="endDate" className="block text-gray-700 mb-2">\n                    End Date\n                  </label>\n                  <input\n                    id="endDate"\n                    type="date"\n                    value={formatDateForInput(endDate)}\n                    onChange={(e) => setEndDate(new Date(e.target.value))}\n                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"\n                  />\n                </div>\n              </div>\n            )}\n\n            <div className="pt-4 border-t border-gray-200">\n              <h3 className="text-gray-700 mb-3">Filtered Results</h3>\n              <div className="space-y-2">\n                {getFilteredEntries().length === 0 ? (\n                  <p className="text-gray-500 text-center py-4">No entries found for selected period</p>\n                ) : (\n                  <>\n                    <div className="p-4 bg-blue-50 rounded-lg">\n                      <p className="text-gray-600 mb-1">Total Water</p>\n                      <p className="text-blue-700 text-lg">\n                        {convertFromCups(\n                          getFilteredEntries().reduce((sum, e) => sum + e.amount, 0),\n                          profile.unit\n                        ).toFixed(1)}{' '}\n                        {getUnitLabel(profile.unit)}\n                      </p>\n                    </div>\n                    <div className="max-h-48 overflow-y-auto space-y-2">\n                      {getFilteredEntries()\n                        .sort((a, b) => b.timestamp - a.timestamp)\n                        .map((entry) => (\n                          <div\n                            key={entry.timestamp}\n                            className="flex items-center justify-between p-2 bg-gray-50 rounded-lg text-sm"\n                          >\n                            <span className="text-gray-900">\n                              {convertFromCups(entry.amount, profile.unit).toFixed(1)} {getUnitLabel(profile.unit)}\n                            </span>\n                            <span className="text-gray-500">\n                              {new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString()}\n                            </span>\n                          </div>\n                        ))}\n                    </div>\n                  </>\n                )}\n              </div>\n            </div>\n          </div>\n        </div>
+                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${
+                  viewMode === 'today'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Today
+              </button>
+              <button
+                onClick={() => setViewMode('date')}
+                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${
+                  viewMode === 'date'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Specific Date
+              </button>
+              <button
+                onClick={() => setViewMode('range')}
+                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${
+                  viewMode === 'range'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Date Range
+              </button>
+            </div>
+
+            {viewMode === 'date' && (
+              <div>
+                <label htmlFor="singleDate" className="block text-gray-700 mb-2">
+                  Select Date
+                </label>
+                <input
+                  id="singleDate"
+                  type="date"
+                  value={formatDateForInput(selectedDate)}
+                  onChange={(e) => setSelectedDate(new Date(e.target.value))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+
+            {viewMode === 'range' && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="startDate" className="block text-gray-700 mb-2">
+                    Start Date
+                  </label>
+                  <input
+                    id="startDate"
+                    type="date"
+                    value={formatDateForInput(startDate)}
+                    onChange={(e) => setStartDate(new Date(e.target.value))}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="endDate" className="block text-gray-700 mb-2">
+                    End Date
+                  </label>
+                  <input
+                    id="endDate"
+                    type="date"
+                    value={formatDateForInput(endDate)}
+                    onChange={(e) => setEndDate(new Date(e.target.value))}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="pt-4 border-t border-gray-200">
+              <h3 className="text-gray-700 mb-3">Filtered Results</h3>
+              <div className="space-y-2">
+                {getFilteredEntries().length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">No entries found for selected period</p>
+                ) : (
+                  <>
+                    <div className="p-4 bg-blue-50 rounded-lg">
+                      <p className="text-gray-600 mb-1">Total Water</p>
+                      <p className="text-blue-700 text-lg">
+                        {convertFromCups(
+                          getFilteredEntries().reduce((sum, e) => sum + e.amount, 0),
+                          profile.unit
+                        ).toFixed(1)}{' '}
+                        {getUnitLabel(profile.unit)}
+                      </p>
+                    </div>
+                    <div className="max-h-48 overflow-y-auto space-y-2">
+                      {getFilteredEntries()
+                        .sort((a, b) => b.timestamp - a.timestamp)
+                        .map((entry) => (
+                          <div
+                            key={entry.timestamp}
+                            className="flex items-center justify-between p-2 bg-gray-50 rounded-lg text-sm"
+                          >
+                            <span className="text-gray-900">
+                              {convertFromCups(entry.amount, profile.unit).toFixed(1)} {getUnitLabel(profile.unit)}
+                            </span>
+                            <span className="text-gray-500">
+                              {new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString()}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Education Button */}
         <div className="flex justify-center mb-6">
