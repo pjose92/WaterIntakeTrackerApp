@@ -1,0 +1,10 @@
+{
+  "description": "Track your daily water intake with personalized reminders and suggested hydration goals tailored for men and women to promote better health.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
