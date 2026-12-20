@@ -13,6 +13,7 @@ export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [reminderInterval, setReminderInterval] = useState(2);
   const [unit, setUnit] = useState<Unit>('cups');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -34,6 +35,7 @@ export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
             gender,
             reminderInterval,
             unit,
+            phoneNumber,
           }),
         }
       );
@@ -166,6 +168,21 @@ export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
               <option value={3}>Every 3 hours</option>
               <option value={4}>Every 4 hours</option>
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="phoneNumber" className="block text-gray-700 mb-3">
+              Phone Number (for SMS reminders)
+            </label>
+            <input
+              type="tel"
+              id="phoneNumber"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              placeholder="+1234567890"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-gray-500 text-sm mt-2">Include country code (e.g., +1 for US)</p>
           </div>
 
           {error && (

@@ -67,12 +67,13 @@ app.post('/make-server-9f8cc048/profile', async (c) => {
       return c.json({ error: 'Unauthorized' }, 401);
     }
 
-    const { gender, reminderInterval, unit } = await c.req.json();
+    const { gender, reminderInterval, unit, phoneNumber } = await c.req.json();
 
     const profile = {
       gender,
       reminderInterval,
       unit: unit || 'cups',
+      phoneNumber: phoneNumber || '',
       createdAt: Date.now(),
     };
 
@@ -165,6 +166,66 @@ app.post('/make-server-9f8cc048/water-entries', async (c) => {
   } catch (error: any) {
     console.error('Error adding water entry:', error);
     return c.json({ error: error.message || 'Failed to add water entry' }, 500);
+  }
+});
+
+// Send SMS reminder
+app.post('/make-server-9f8cc048/send-reminder', async (c) => {
+  try {
+    const accessToken = c.req.header('Authorization')?.split(' ')[1];
+    const { data: { user }, error } = await supabase.auth.getUser(accessToken);
+
+    if (!user?.id || error) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+
+    const profile = await kv.get(`profile:${user.id}`);
+
+    if (!profile || !profile.phoneNumber) {
+      return c.json({ error: 'Phone number not found in profile' }, 400);
+    }
+
+    const accountSid = Deno.env.get('TWILIO_ACCOUNT_SID');
+    const authToken = Deno.env.get('TWILIO_AUTH_TOKEN');
+    const twilioNumber = Deno.env.get('TWILIO_PHONE_NUMBER');
+
+    if (!accountSid || !authToken || !twilioNumber) {
+      console.error('Missing Twilio credentials in environment variables');
+      return c.json({ error: 'SMS service not configured' }, 500);
+    }
+
+    const message = `💧 HydroTracker Reminder: Time to drink water! Stay hydrated and healthy. 🌊`;
+
+    // Send SMS using Twilio
+    const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
+    
+    const formData = new URLSearchParams();
+    formData.append('To', profile.phoneNumber);
+    formData.append('From', twilioNumber);
+    formData.append('Body', message);
+
+    const response = await fetch(twilioUrl, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Basic ' + btoa(`${accountSid}:${authToken}`),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData.toString(),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      console.error('Twilio API error:', errorData);
+      return c.json({ error: 'Failed to send SMS', details: errorData }, 500);
+    }
+
+    const data = await response.json();
+    console.log('SMS sent successfully:', data.sid);
+
+    return c.json({ success: true, messageSid: data.sid });
+  } catch (error: any) {
+    console.error('Error sending SMS reminder:', error);
+    return c.json({ error: error.message || 'Failed to send SMS reminder' }, 500);
   }
 });
 

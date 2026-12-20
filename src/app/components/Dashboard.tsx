@@ -18,6 +18,7 @@ interface Profile {
   gender: 'male' | 'female';
   reminderInterval: number;
   unit: Unit;
+  phoneNumber?: string;
 }
 
 export function Dashboard({ accessToken, onLogout }: DashboardProps) {
@@ -151,6 +152,31 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     }
   };
 
+  const sendTestSMS = async () => {
+    try {
+      const response = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/send-reminder`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        alert('Test SMS sent! Check your phone.');
+      } else {
+        const data = await response.json();
+        alert(`Failed to send SMS: ${data.error}`);
+      }
+    } catch (error) {
+      console.error('Error sending test SMS:', error);
+      alert('Failed to send test SMS');
+    }
+  };
+
   if (!profile) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-cyan-50">
@@ -266,6 +292,14 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
               >
                 Save Changes
               </button>
+              {profile.phoneNumber && (
+                <button
+                  onClick={sendTestSMS}
+                  className="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg transition-colors mt-2"
+                >
+                  Send Test SMS
+                </button>
+              )}
             </div>
           </div>
         )}
