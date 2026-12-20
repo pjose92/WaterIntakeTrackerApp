@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
-import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award, Flame, Share2, Copy, Facebook, Twitter } from 'lucide-react';
+import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award, Flame, Share2, Copy, Facebook, Twitter, Moon, Sun, Download, PlusCircle } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from "sonner@2.0.3";
 
 interface DashboardProps {
   accessToken: string;
@@ -23,6 +24,9 @@ interface Profile {
   reminderInterval: number;
   unit: Unit;
   phoneNumber?: string;
+  customGoal?: number; // in CUPS
+  darkMode?: boolean;
+  presets?: number[]; // in CUPS
 }
 
 export function Dashboard({ accessToken, onLogout }: DashboardProps) {
@@ -35,6 +39,9 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const [newReminderInterval, setNewReminderInterval] = useState(2);
   const [newUnit, setNewUnit] = useState<Unit>('cups');
   const [newPhoneNumber, setNewPhoneNumber] = useState('');
+  const [newCustomGoal, setNewCustomGoal] = useState<string>('');
+  const [newDarkMode, setNewDarkMode] = useState(false);
+  const [newPresets, setNewPresets] = useState<number[]>([1, 2]); // default cups
   const [editingEntryIndex, setEditingEntryIndex] = useState<number | null>(null);
   const [editAmount, setEditAmount] = useState('');
   const [showWeeklyView, setShowWeeklyView] = useState(false);
@@ -51,6 +58,14 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     loadProfile();
     loadEntries();
   }, []);
+
+  useEffect(() => {
+    if (newDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [newDarkMode]);
 
   useEffect(() => {
     if (!profile) return;
@@ -96,6 +111,9 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         setNewReminderInterval(data.profile.reminderInterval);
         setNewUnit(data.profile.unit);
         setNewPhoneNumber(data.profile.phoneNumber || '');
+        setNewCustomGoal(data.profile.customGoal ? data.profile.customGoal.toString() : '');
+        setNewDarkMode(data.profile.darkMode || false);
+        setNewPresets(data.profile.presets || [1, 2]);
       }
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -140,9 +158,11 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         loadEntries();
         setShowCustomInput(false);
         setCustomAmount('');
+        toast.success(`Added ${amount.toFixed(1)} cups of water!`);
       }
     } catch (error) {
       console.error('Error adding water entry:', error);
+      toast.error('Failed to add water entry');
     }
   };
 
@@ -156,16 +176,25 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
-          body: JSON.stringify({ reminderInterval: newReminderInterval, unit: newUnit, phoneNumber: newPhoneNumber }),
+          body: JSON.stringify({ 
+            reminderInterval: newReminderInterval, 
+            unit: newUnit, 
+            phoneNumber: newPhoneNumber,
+            customGoal: newCustomGoal ? parseFloat(newCustomGoal) : null,
+            darkMode: newDarkMode,
+            presets: newPresets
+          }),
         }
       );
 
       if (response.ok) {
         loadProfile();
         setShowSettings(false);
+        toast.success('Settings updated successfully!');
       }
     } catch (error) {
-      console.error('Error updating reminder interval:', error);
+      console.error('Error updating profile:', error);
+      toast.error('Failed to update settings');
     }
   };
 
@@ -183,14 +212,14 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
       );
 
       if (response.ok) {
-        alert('Test SMS sent! Check your phone.');
+        toast.success('Test SMS sent! Check your phone.');
       } else {
         const data = await response.json();
-        alert(`Failed to send SMS: ${data.error}`);
+        toast.error(`Failed to send SMS: ${data.error}`);
       }
     } catch (error) {
       console.error('Error sending test SMS:', error);
-      alert('Failed to send test SMS');
+      toast.error('Failed to send test SMS');
     }
   };
 
@@ -212,9 +241,11 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         loadEntries();
         setEditingEntryIndex(null);
         setEditAmount('');
+        toast.success('Entry updated');
       }
     } catch (error) {
       console.error('Error updating water entry:', error);
+      toast.error('Failed to update entry');
     }
   };
 
@@ -234,9 +265,51 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
 
       if (response.ok) {
         loadEntries();
+        toast.success('Entry deleted');
       }
     } catch (error) {
       console.error('Error deleting water entry:', error);
+      toast.error('Failed to delete entry');
+    }
+  };
+
+  const exportData = () => {
+    try {
+      if (entries.length === 0) {
+        toast.error('No data to export');
+        return;
+      }
+
+      const headers = ['Timestamp', 'Date', 'Time', `Amount (${getUnitLabel(profile!.unit)})`, 'Amount (Cups)'];
+      const rows = entries.map(entry => {
+        const date = new Date(entry.timestamp);
+        return [
+          entry.timestamp,
+          date.toLocaleDateString(),
+          date.toLocaleTimeString(),
+          convertFromCups(entry.amount, profile!.unit).toFixed(2),
+          entry.amount.toFixed(2)
+        ];
+      });
+
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `hydrotracker_export_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success('Data exported successfully!');
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error('Failed to export data');
     }
   };
 
@@ -260,7 +333,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   };
 
   // Calculate values that depend on profile
-  const dailyGoalCups = profile ? (profile.gender === 'male' ? 15.5 : 11.5) : 15.5;
+  const dailyGoalCups = profile?.customGoal || (profile?.gender === 'male' ? 15.5 : 11.5);
   const dailyGoalInUnit = profile ? convertFromCups(dailyGoalCups, profile.unit) : dailyGoalCups;
 
   // Calculate today's total
@@ -273,8 +346,8 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const totalTodayInUnit = profile ? convertFromCups(totalTodayCups, profile.unit) : totalTodayCups;
   const progressPercentage = Math.min((totalTodayCups / dailyGoalCups) * 100, 100);
 
-  const quickAddAmount1 = profile ? (profile.unit === 'oz' ? 8 : profile.unit === 'liters' ? 0.25 : 1) : 1;
-  const quickAddAmount2 = profile ? (profile.unit === 'oz' ? 16 : profile.unit === 'liters' ? 0.5 : 2) : 2;
+  const quickAddAmount1 = profile?.presets?.[0] ? convertFromCups(profile.presets[0], profile.unit) : (profile?.unit === 'oz' ? 8 : profile?.unit === 'liters' ? 0.25 : 1);
+  const quickAddAmount2 = profile?.presets?.[1] ? convertFromCups(profile.presets[1], profile.unit) : (profile?.unit === 'oz' ? 16 : profile?.unit === 'liters' ? 0.5 : 2);
 
   // Calculate streak
   const calculateStreak = () => {
@@ -539,7 +612,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 p-4 pb-24">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-slate-950 dark:to-slate-900 p-4 pb-24 transition-colors duration-200">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-8 pt-6">
@@ -547,18 +620,18 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center">
               <Droplet className="w-6 h-6 text-white" fill="white" />
             </div>
-            <h1 className="text-gray-900">HydroTracker</h1>
+            <h1 className="text-gray-900 dark:text-white">HydroTracker</h1>
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => setShowSettings(!showSettings)}
-              className="p-2 text-gray-600 hover:text-gray-800 hover:bg-white rounded-lg transition-colors"
+              className="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 rounded-lg transition-colors"
             >
               <Settings className="w-6 h-6" />
             </button>
             <button
               onClick={onLogout}
-              className="p-2 text-gray-600 hover:text-gray-800 hover:bg-white rounded-lg transition-colors"
+              className="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 rounded-lg transition-colors"
             >
               <LogOut className="w-6 h-6" />
             </button>
@@ -567,18 +640,98 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
 
         {/* Settings Panel */}
         {showSettings && (
-          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
-            <h2 className="text-gray-900 mb-4">Settings</h2>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-6 mb-6 transition-colors duration-200">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-gray-900 dark:text-white mb-0">Settings</h2>
+              <button 
+                onClick={() => setNewDarkMode(!newDarkMode)}
+                className="p-2 bg-gray-100 dark:bg-slate-800 rounded-full text-gray-600 dark:text-gray-300 transition-colors"
+                title={newDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              >
+                {newDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </button>
+            </div>
+            
             <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="unitSetting" className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">
+                    Display Unit
+                  </label>
+                  <select
+                    id="unitSetting"
+                    value={newUnit}
+                    onChange={(e) => setNewUnit(e.target.value as Unit)}
+                    className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="oz">Ounces (oz)</option>
+                    <option value="cups">Cups</option>
+                    <option value="liters">Liters (L)</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="customGoalSetting" className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">
+                    Daily Goal ({getUnitLabel(newUnit)})
+                  </label>
+                  <input
+                    id="customGoalSetting"
+                    type="number"
+                    step="0.1"
+                    placeholder={`e.g. ${dailyGoalInUnit}`}
+                    value={newCustomGoal ? convertFromCups(parseFloat(newCustomGoal), newUnit).toFixed(1) : ''}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      if (!isNaN(val)) {
+                        setNewCustomGoal(convertToCups(val, newUnit).toString());
+                      } else {
+                        setNewCustomGoal('');
+                      }
+                    }}
+                    className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label htmlFor="reminderIntervalSetting" className="block text-gray-700 mb-2">
+                <label className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">
+                  Quick Add Presets ({getUnitLabel(newUnit)})
+                </label>
+                <div className="flex gap-2">
+                  {newPresets.map((preset, idx) => (
+                    <input
+                      key={idx}
+                      type="number"
+                      step="0.1"
+                      value={convertFromCups(preset, newUnit).toFixed(1)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val)) {
+                          const updated = [...newPresets];
+                          updated[idx] = convertToCups(val, newUnit);
+                          setNewPresets(updated);
+                        }
+                      }}
+                      className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    />
+                  ))}
+                  <button 
+                    onClick={() => setNewPresets([...newPresets, convertToCups(1, 'cups')])}
+                    className="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg"
+                  >
+                    <PlusCircle className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="reminderIntervalSetting" className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">
                   Reminder Interval
                 </label>
                 <select
                   id="reminderIntervalSetting"
                   value={newReminderInterval}
                   onChange={(e) => setNewReminderInterval(Number(e.target.value))}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value={1}>Every 1 hour</option>
                   <option value={2}>Every 2 hours</option>
@@ -586,43 +739,41 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   <option value={4}>Every 4 hours</option>
                 </select>
               </div>
+
               <div>
-                <label htmlFor="unitSetting" className="block text-gray-700 mb-2">
-                  Unit
-                </label>
-                <select
-                  id="unitSetting"
-                  value={newUnit}
-                  onChange={(e) => setNewUnit(e.target.value as Unit)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="oz">Ounces (oz)</option>
-                  <option value="cups">Cups</option>
-                  <option value="liters">Liters (L)</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="phoneNumberSetting" className="block text-gray-700 mb-2">
-                  Phone Number
+                <label htmlFor="phoneNumberSetting" className="block text-gray-700 dark:text-gray-300 mb-2 text-sm">
+                  Phone Number (for SMS)
                 </label>
                 <input
                   id="phoneNumberSetting"
                   type="text"
+                  placeholder="+1234567890"
                   value={newPhoneNumber}
                   onChange={(e) => setNewPhoneNumber(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-              <button
-                onClick={updateReminderInterval}
-                className="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition-colors"
-              >
-                Save Changes
-              </button>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  onClick={updateReminderInterval}
+                  className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition-colors font-medium"
+                >
+                  Save Changes
+                </button>
+                <button
+                  onClick={exportData}
+                  className="px-4 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 py-2 rounded-lg transition-colors flex items-center gap-2 hover:bg-gray-200 dark:hover:bg-slate-700"
+                >
+                  <Download className="w-4 h-4" />
+                  Export
+                </button>
+              </div>
+
               {profile.phoneNumber && (
                 <button
                   onClick={sendTestSMS}
-                  className="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg transition-colors mt-2"
+                  className="w-full bg-green-500/10 hover:bg-green-500/20 text-green-600 dark:text-green-400 py-2 rounded-lg transition-colors mt-2 text-sm font-medium border border-green-200 dark:border-green-800"
                 >
                   Send Test SMS
                 </button>
@@ -632,9 +783,9 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         )}
 
         {/* Progress Card */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-6 mb-6 transition-colors duration-200">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-gray-900">Today's Progress</h2>
+            <h2 className="text-gray-900 dark:text-white">Today's Progress</h2>
             <div className="flex items-center gap-1 text-blue-500">
               <TrendingUp className="w-5 h-5" />
               <span>{Math.round(progressPercentage)}%</span>
@@ -642,7 +793,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
           </div>
 
           <div className="mb-6">
-            <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+            <div className="w-full bg-gray-200 dark:bg-slate-800 rounded-full h-4 overflow-hidden">
               <div
                 className="bg-gradient-to-r from-blue-400 to-cyan-500 h-full rounded-full transition-all duration-500"
                 style={{ width: `${progressPercentage}%` }}
@@ -651,13 +802,13 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="text-center p-4 bg-blue-50 rounded-xl">
-              <p className="text-gray-600 mb-1">Current</p>
-              <p className="text-blue-700">{totalTodayInUnit.toFixed(1)} {getUnitLabel(profile.unit)}</p>
+            <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+              <p className="text-gray-600 dark:text-gray-400 mb-1 text-sm">Current</p>
+              <p className="text-blue-700 dark:text-blue-400 font-bold">{totalTodayInUnit.toFixed(1)} {getUnitLabel(profile.unit)}</p>
             </div>
-            <div className="text-center p-4 bg-cyan-50 rounded-xl">
-              <p className="text-gray-600 mb-1">Goal</p>
-              <p className="text-cyan-700">{dailyGoalInUnit.toFixed(1)} {getUnitLabel(profile.unit)}</p>
+            <div className="text-center p-4 bg-cyan-50 dark:bg-cyan-900/20 rounded-xl">
+              <p className="text-gray-600 dark:text-gray-400 mb-1 text-sm">Goal</p>
+              <p className="text-cyan-700 dark:text-cyan-400 font-bold">{dailyGoalInUnit.toFixed(1)} {getUnitLabel(profile.unit)}</p>
             </div>
           </div>
 
@@ -665,19 +816,19 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
           <div className="grid grid-cols-3 gap-3">
             <button
               onClick={() => addWaterEntry(convertToCups(quickAddAmount1, profile.unit))}
-              className="py-3 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
+              className="py-3 bg-blue-100 dark:bg-blue-900/40 hover:bg-blue-200 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 rounded-lg transition-colors font-medium"
             >
-              +{quickAddAmount1} {getUnitLabel(profile.unit)}
+              +{quickAddAmount1.toFixed(profile.unit === 'liters' ? 2 : 0)} {getUnitLabel(profile.unit)}
             </button>
             <button
               onClick={() => addWaterEntry(convertToCups(quickAddAmount2, profile.unit))}
-              className="py-3 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
+              className="py-3 bg-blue-100 dark:bg-blue-900/40 hover:bg-blue-200 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 rounded-lg transition-colors font-medium"
             >
-              +{quickAddAmount2} {getUnitLabel(profile.unit)}
+              +{quickAddAmount2.toFixed(profile.unit === 'liters' ? 2 : 0)} {getUnitLabel(profile.unit)}
             </button>
             <button
               onClick={() => setShowCustomInput(!showCustomInput)}
-              className="py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center justify-center gap-2"
+              className="py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center justify-center gap-2 font-medium"
             >
               <Plus className="w-5 h-5" />
               Custom
@@ -692,7 +843,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                 placeholder={`Enter ${getUnitLabel(profile.unit)}`}
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <button
                 onClick={() => {
@@ -711,106 +862,106 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         </div>
 
         {/* Streak & Achievements Card */}
-        <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl shadow-lg p-6 mb-6 border-2 border-orange-200">
+        <div className="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/10 dark:to-amber-900/10 rounded-2xl shadow-lg p-6 mb-6 border-2 border-orange-200 dark:border-orange-900/50 transition-colors duration-200">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Flame className="w-6 h-6 text-orange-500" />
-              <h2 className="text-gray-900">Streak</h2>
+              <h2 className="text-gray-900 dark:text-white mb-0 text-lg font-bold">Streak</h2>
             </div>
             <div className="text-right">
-              <p className="text-orange-600">🔥 {streakData.current} {streakData.current === 1 ? 'day' : 'days'}</p>
+              <p className="text-orange-600 dark:text-orange-400 font-bold">🔥 {streakData.current} {streakData.current === 1 ? 'day' : 'days'}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div className="text-center p-4 bg-white rounded-xl border-2 border-orange-100">
-              <p className="text-gray-600 mb-1">Current Streak</p>
+            <div className="text-center p-4 bg-white dark:bg-slate-800 rounded-xl border-2 border-orange-100 dark:border-orange-900/30 transition-colors">
+              <p className="text-gray-600 dark:text-gray-400 mb-1 text-xs">Current Streak</p>
               <div className="flex items-center justify-center gap-2">
                 <Flame className="w-8 h-8 text-orange-500" />
-                <p className="text-orange-700">{streakData.current}</p>
+                <p className="text-orange-700 dark:text-orange-400 text-2xl font-bold">{streakData.current}</p>
               </div>
-              <p className="text-gray-500 text-sm mt-1">consecutive days</p>
+              <p className="text-gray-500 dark:text-gray-500 text-[10px] mt-1 uppercase tracking-wider">days</p>
             </div>
-            <div className="text-center p-4 bg-white rounded-xl border-2 border-yellow-100">
-              <p className="text-gray-600 mb-1">Best Streak</p>
+            <div className="text-center p-4 bg-white dark:bg-slate-800 rounded-xl border-2 border-yellow-100 dark:border-yellow-900/30 transition-colors">
+              <p className="text-gray-600 dark:text-gray-400 mb-1 text-xs">Best Streak</p>
               <div className="flex items-center justify-center gap-2">
                 <Award className="w-8 h-8 text-yellow-500" />
-                <p className="text-yellow-700">{streakData.best}</p>
+                <p className="text-yellow-700 dark:text-yellow-400 text-2xl font-bold">{streakData.best}</p>
               </div>
-              <p className="text-gray-500 text-sm mt-1">personal record</p>
+              <p className="text-gray-500 dark:text-gray-500 text-[10px] mt-1 uppercase tracking-wider">personal record</p>
             </div>
           </div>
           {streakData.current >= 3 && (
-            <div className="mt-4 p-3 bg-gradient-to-r from-orange-100 to-amber-100 rounded-lg text-center">
-              <p className="text-orange-800">🎊 Amazing! You're on fire! Keep the streak alive!</p>
+            <div className="mt-4 p-3 bg-gradient-to-r from-orange-100 to-amber-100 dark:from-orange-900/30 dark:to-amber-900/30 rounded-lg text-center">
+              <p className="text-orange-800 dark:text-orange-200 text-sm">🎊 Amazing! You're on fire! Keep the streak alive!</p>
             </div>
           )}
           {streakData.current === 0 && (
-            <div className="mt-4 p-3 bg-white rounded-lg text-center border border-orange-200">
-              <p className="text-gray-700">💪 Start a new streak by reaching your goal today!</p>
+            <div className="mt-4 p-3 bg-white dark:bg-slate-800 rounded-lg text-center border border-orange-200 dark:border-orange-900/50">
+              <p className="text-gray-700 dark:text-gray-300 text-sm">💪 Start a new streak by reaching your goal today!</p>
             </div>
           )}
         </div>
 
         {/* Motivational Message Card */}
-        <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl shadow-lg p-6 mb-6 border-2 border-purple-200">
+        <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/10 dark:to-pink-900/10 rounded-2xl shadow-lg p-6 mb-6 border-2 border-purple-200 dark:border-purple-900/50 transition-colors duration-200">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center">
+            <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center shrink-0">
               <span className="text-2xl">
                 {progressPercentage === 0 ? '🌅' : progressPercentage < 50 ? '💪' : progressPercentage < 75 ? '⭐' : progressPercentage < 100 ? '🎯' : '🏆'}
               </span>
             </div>
             <div className="flex-1">
-              <p className="text-purple-900">{getMotivationalMessage()}</p>
+              <p className="text-purple-900 dark:text-purple-200 font-medium">{getMotivationalMessage()}</p>
             </div>
           </div>
         </div>
 
         {/* Social Sharing Card */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-6 mb-6 transition-colors duration-200">
           <div className="flex items-center gap-2 mb-4">
             <Share2 className="w-5 h-5 text-blue-500" />
-            <h2 className="text-gray-900">Share Your Progress</h2>
+            <h2 className="text-gray-900 dark:text-white mb-0">Share Your Progress</h2>
           </div>
-          <p className="text-gray-600 mb-4 text-sm">Celebrate your achievements and inspire others!</p>
+          <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">Celebrate your achievements and inspire others!</p>
           <div className="grid grid-cols-3 gap-3">
             <button
               onClick={shareToTwitter}
-              className="flex flex-col items-center gap-2 p-4 bg-sky-50 hover:bg-sky-100 rounded-lg transition-colors border border-sky-200"
+              className="flex flex-col items-center gap-2 p-4 bg-sky-50 dark:bg-sky-900/20 hover:bg-sky-100 dark:hover:bg-sky-900/30 rounded-lg transition-colors border border-sky-200 dark:border-sky-900/50"
             >
               <Twitter className="w-6 h-6 text-sky-500" />
-              <span className="text-xs text-gray-700">Twitter</span>
+              <span className="text-xs text-gray-700 dark:text-gray-300">Twitter</span>
             </button>
             <button
               onClick={shareToFacebook}
-              className="flex flex-col items-center gap-2 p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors border border-blue-200"
+              className="flex flex-col items-center gap-2 p-4 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-colors border border-blue-200 dark:border-blue-900/50"
             >
               <Facebook className="w-6 h-6 text-blue-600" />
-              <span className="text-xs text-gray-700">Facebook</span>
+              <span className="text-xs text-gray-700 dark:text-gray-300">Facebook</span>
             </button>
             <button
               onClick={copyShareText}
-              className="flex flex-col items-center gap-2 p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
+              className="flex flex-col items-center gap-2 p-4 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors border border-gray-200 dark:border-slate-700"
             >
-              <Copy className="w-6 h-6 text-gray-600" />
-              <span className="text-xs text-gray-700">Copy</span>
+              <Copy className="w-6 h-6 text-gray-600 dark:text-gray-400" />
+              <span className="text-xs text-gray-700 dark:text-gray-300">Copy</span>
             </button>
           </div>
         </div>
 
         {/* Recent Entries */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-6 mb-6 transition-colors duration-200">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-gray-900">Recent Entries</h2>
+            <h2 className="text-gray-900 dark:text-white mb-0">Recent Entries</h2>
             <button
               onClick={() => setShowWeeklyView(!showWeeklyView)}
-              className="text-blue-500 hover:text-blue-600 text-sm"
+              className="text-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-sm font-medium"
             >
               {showWeeklyView ? 'Hide' : 'View'} Weekly Stats
             </button>
           </div>
           <div className="space-y-3">
             {todayEntries.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">
+              <p className="text-gray-500 dark:text-gray-500 text-center py-8">
                 No water logged today. Start tracking your hydration!
               </p>
             ) : (
@@ -822,7 +973,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   return (
                     <div
                       key={entry.timestamp}
-                      className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                      className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg border border-transparent dark:border-slate-700 transition-colors"
                     >
                       {isEditing ? (
                         <>
@@ -832,9 +983,9 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                               step="0.1"
                               value={editAmount}
                               onChange={(e) => setEditAmount(e.target.value)}
-                              className="w-24 px-3 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-24 px-3 py-1 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
-                            <span className="text-gray-600">{getUnitLabel(profile.unit)}</span>
+                            <span className="text-gray-600 dark:text-gray-400 text-sm">{getUnitLabel(profile.unit)}</span>
                           </div>
                           <div className="flex gap-2">
                             <button
@@ -845,7 +996,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                                   updateWaterEntry(entry.timestamp, amountInCups);
                                 }
                               }}
-                              className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                              className="p-2 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
                             >
                               <Check className="w-5 h-5" />
                             </button>
@@ -854,7 +1005,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                                 setEditingEntryIndex(null);
                                 setEditAmount('');
                               }}
-                              className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                              className="p-2 text-gray-600 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
                             >
                               <X className="w-5 h-5" />
                             </button>
@@ -863,14 +1014,14 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                       ) : (
                         <>
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
                               <Droplet className="w-5 h-5 text-blue-500" fill="currentColor" />
                             </div>
                             <div>
-                              <p className="text-gray-900">
+                              <p className="text-gray-900 dark:text-white font-medium">
                                 {convertFromCups(entry.amount, profile.unit).toFixed(1)} {getUnitLabel(profile.unit)}
                               </p>
-                              <p className="text-gray-500 text-sm">
+                              <p className="text-gray-500 dark:text-gray-500 text-xs">
                                 {new Date(entry.timestamp).toLocaleTimeString()}
                               </p>
                             </div>
@@ -881,7 +1032,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                                 setEditingEntryIndex(index);
                                 setEditAmount(convertFromCups(entry.amount, profile.unit).toFixed(1));
                               }}
-                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
@@ -891,7 +1042,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                                   deleteWaterEntry(entry.timestamp);
                                 }
                               }}
-                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>

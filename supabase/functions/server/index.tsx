@@ -67,13 +67,16 @@ app.post('/make-server-9f8cc048/profile', async (c) => {
       return c.json({ error: 'Unauthorized' }, 401);
     }
 
-    const { gender, reminderInterval, unit, phoneNumber } = await c.req.json();
+    const { gender, reminderInterval, unit, phoneNumber, customGoal, darkMode, presets } = await c.req.json();
 
     const profile = {
       gender,
       reminderInterval,
       unit: unit || 'cups',
       phoneNumber: phoneNumber || '',
+      customGoal: customGoal || null,
+      darkMode: darkMode || false,
+      presets: presets || null,
       createdAt: Date.now(),
     };
 
@@ -96,7 +99,7 @@ app.put('/make-server-9f8cc048/profile', async (c) => {
       return c.json({ error: 'Unauthorized' }, 401);
     }
 
-    const { reminderInterval, unit, phoneNumber } = await c.req.json();
+    const { reminderInterval, unit, phoneNumber, customGoal, darkMode, presets } = await c.req.json();
     const profile = await kv.get(`profile:${user.id}`);
 
     if (!profile) {
@@ -108,6 +111,9 @@ app.put('/make-server-9f8cc048/profile', async (c) => {
       reminderInterval: reminderInterval !== undefined ? reminderInterval : profile.reminderInterval,
       unit: unit !== undefined ? unit : profile.unit,
       phoneNumber: phoneNumber !== undefined ? phoneNumber : profile.phoneNumber,
+      customGoal: customGoal !== undefined ? customGoal : profile.customGoal,
+      darkMode: darkMode !== undefined ? darkMode : profile.darkMode,
+      presets: presets !== undefined ? presets : profile.presets,
     };
 
     await kv.set(`profile:${user.id}`, updatedProfile);

@@ -4,6 +4,7 @@ import { projectId } from './utils/supabase/info';
 import { LoginPage } from './components/LoginPage';
 import { ProfileSetup } from './components/ProfileSetup';
 import { Dashboard } from './components/DashboardFixed';
+import { Toaster } from './components/ui/sonner';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -86,8 +87,18 @@ export default function App() {
   }
 
   if (!hasProfile) {
-    return <ProfileSetup accessToken={session.access_token} onComplete={handleProfileComplete} />;
+    return (
+      <>
+        <ProfileSetup accessToken={session.access_token} onComplete={handleProfileComplete} />
+        <Toaster position="top-right" />
+      </>
+    );
   }
 
-  return <Dashboard accessToken={session.access_token} onLogout={handleLogout} />;
+  return (
+    <>
+      <Dashboard accessToken={session.access_token} onLogout={handleLogout} />
+      <Toaster position="top-right" />
+    </>
+  );
 }
