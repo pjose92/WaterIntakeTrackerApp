@@ -385,10 +385,33 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     ].join('\n');
     
     try {
-      await navigator.clipboard.writeText(text);
-      alert('Copied to clipboard! Share your achievement with friends.');
+      // Try modern Clipboard API first
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        alert('Copied to clipboard! Share your achievement with friends.');
+      } else {
+        // Fallback for browsers that block clipboard API
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+          document.execCommand('copy');
+          alert('Copied to clipboard! Share your achievement with friends.');
+        } catch (execErr) {
+          console.error('Fallback copy failed:', execErr);
+          alert('Could not copy to clipboard. Please copy manually:\n\n' + text);
+        }
+        document.body.removeChild(textArea);
+      }
     } catch (err) {
       console.error('Failed to copy:', err);
+      // Show the text in an alert so users can manually copy it
+      alert('Could not copy to clipboard. Please copy manually:\n\n' + text);
     }
   };
 

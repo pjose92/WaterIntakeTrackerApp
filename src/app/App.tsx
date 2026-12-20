@@ -1,14 +1,9 @@
 import { useState, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
-import { projectId, publicAnonKey } from './utils/supabase/info';
+import { supabase } from './utils/supabase/client';
+import { projectId } from './utils/supabase/info';
 import { LoginPage } from './components/LoginPage';
 import { ProfileSetup } from './components/ProfileSetup';
 import { Dashboard } from './components/DashboardFixed';
-
-const supabase = createClient(
-  `https://${projectId}.supabase.co`,
-  publicAnonKey
-);
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
