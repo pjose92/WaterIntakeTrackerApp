@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
-import { Droplet, Plus, LogOut, Settings, TrendingUp } from 'lucide-react';
+import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X } from 'lucide-react';
 
 interface DashboardProps {
   accessToken: string;
@@ -30,6 +30,10 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [newReminderInterval, setNewReminderInterval] = useState(2);
   const [newUnit, setNewUnit] = useState<Unit>('cups');
+  const [newPhoneNumber, setNewPhoneNumber] = useState('');
+  const [editingEntryIndex, setEditingEntryIndex] = useState<number | null>(null);
+  const [editAmount, setEditAmount] = useState('');
+  const [showWeeklyView, setShowWeeklyView] = useState(false);
 
   useEffect(() => {
     loadProfile();
@@ -79,6 +83,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         setProfile(data.profile);
         setNewReminderInterval(data.profile.reminderInterval);
         setNewUnit(data.profile.unit);
+        setNewPhoneNumber(data.profile.phoneNumber || '');
       }
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -139,7 +144,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
-          body: JSON.stringify({ reminderInterval: newReminderInterval, unit: newUnit }),
+          body: JSON.stringify({ reminderInterval: newReminderInterval, unit: newUnit, phoneNumber: newPhoneNumber }),
         }
       );
 
@@ -175,6 +180,80 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
       console.error('Error sending test SMS:', error);
       alert('Failed to send test SMS');
     }
+  };
+
+  const updateWaterEntry = async (timestamp: number, newAmount: number) => {
+    try {
+      const response = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/water-entries`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ timestamp, newAmount }),
+        }
+      );
+
+      if (response.ok) {
+        loadEntries();
+        setEditingEntryIndex(null);
+        setEditAmount('');
+      }
+    } catch (error) {
+      console.error('Error updating water entry:', error);
+    }
+  };
+
+  const deleteWaterEntry = async (timestamp: number) => {
+    try {
+      const response = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/water-entries`,
+        {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ timestamp }),
+        }
+      );
+
+      if (response.ok) {
+        loadEntries();
+      }
+    } catch (error) {
+      console.error('Error deleting water entry:', error);
+    }
+  };
+
+  const getWeeklyData = () => {
+    const weekData = [];
+    const currentDate = new Date();
+    
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(currentDate);
+      date.setDate(date.getDate() - i);
+      date.setHours(0, 0, 0, 0);
+      const dayStart = date.getTime();
+      const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+      
+      const dayEntries = entries.filter(
+        (entry) => entry.timestamp >= dayStart && entry.timestamp < dayEnd
+      );
+      const totalCups = dayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+      
+      weekData.push({
+        day: date.toLocaleDateString('en-US', { weekday: 'short' }),
+        date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        totalCups,
+        totalInUnit: convertFromCups(totalCups, profile.unit),
+        percentage: Math.min((totalCups / dailyGoalCups) * 100, 100),
+      });
+    }
+    
+    return weekData;
   };
 
   if (!profile) {
@@ -286,6 +365,18 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   <option value="liters">Liters (L)</option>
                 </select>
               </div>
+              <div>
+                <label htmlFor="phoneNumberSetting" className="block text-gray-700 mb-2">
+                  Phone Number
+                </label>
+                <input
+                  id="phoneNumberSetting"
+                  type="text"
+                  value={newPhoneNumber}
+                  onChange={(e) => setNewPhoneNumber(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
               <button
                 onClick={updateReminderInterval}
                 className="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition-colors"
@@ -384,8 +475,16 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         </div>
 
         {/* Recent Entries */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h2 className="text-gray-900 mb-4">Recent Entries</h2>
+        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-gray-900">Recent Entries</h2>
+            <button
+              onClick={() => setShowWeeklyView(!showWeeklyView)}
+              className="text-blue-500 hover:text-blue-600 text-sm"
+            >
+              {showWeeklyView ? 'Hide' : 'View'} Weekly Stats
+            </button>
+          </div>
           <div className="space-y-3">
             {todayEntries.length === 0 ? (
               <p className="text-gray-500 text-center py-8">
@@ -395,28 +494,124 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
               todayEntries
                 .sort((a, b) => b.timestamp - a.timestamp)
                 .slice(0, 10)
-                .map((entry, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                        <Droplet className="w-5 h-5 text-blue-500" fill="currentColor" />
-                      </div>
-                      <div>
-                        <p className="text-gray-900">{convertFromCups(entry.amount, profile.unit).toFixed(1)} {getUnitLabel(profile.unit)}</p>
-                        <p className="text-gray-500 text-sm">
-                          {new Date(entry.timestamp).toLocaleTimeString()}
-                        </p>
-                      </div>
+                .map((entry, index) => {
+                  const isEditing = editingEntryIndex === index;
+                  return (
+                    <div
+                      key={entry.timestamp}
+                      className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                    >
+                      {isEditing ? (
+                        <>
+                          <div className="flex items-center gap-3 flex-1">
+                            <input
+                              type="number"
+                              step="0.1"
+                              value={editAmount}
+                              onChange={(e) => setEditAmount(e.target.value)}
+                              className="w-24 px-3 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                            <span className="text-gray-600">{getUnitLabel(profile.unit)}</span>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                const amount = parseFloat(editAmount);
+                                if (amount > 0) {
+                                  const amountInCups = convertToCups(amount, profile.unit);
+                                  updateWaterEntry(entry.timestamp, amountInCups);
+                                }
+                              }}
+                              className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                            >
+                              <Check className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setEditingEntryIndex(null);
+                                setEditAmount('');
+                              }}
+                              className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                            >
+                              <X className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                              <Droplet className="w-5 h-5 text-blue-500" fill="currentColor" />
+                            </div>
+                            <div>
+                              <p className="text-gray-900">
+                                {convertFromCups(entry.amount, profile.unit).toFixed(1)} {getUnitLabel(profile.unit)}
+                              </p>
+                              <p className="text-gray-500 text-sm">
+                                {new Date(entry.timestamp).toLocaleTimeString()}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setEditingEntryIndex(index);
+                                setEditAmount(convertFromCups(entry.amount, profile.unit).toFixed(1));
+                              }}
+                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (confirm('Delete this entry?')) {
+                                  deleteWaterEntry(entry.timestamp);
+                                }
+                              }}
+                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
-                    <p className="text-gray-600">{(entry.amount * 0.24).toFixed(2)} L</p>
-                  </div>
-                ))
+                  );
+                })
             )}
           </div>
         </div>
+
+        {/* Weekly View */}
+        {showWeeklyView && (
+          <div className="bg-white rounded-2xl shadow-lg p-6">
+            <h2 className="text-gray-900 mb-4">Weekly Overview</h2>
+            <div className="space-y-4">
+              {getWeeklyData().map((day) => (
+                <div key={day.date} className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-gray-900">{day.day}</p>
+                      <p className="text-gray-500 text-sm">{day.date}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-gray-900">
+                        {day.totalInUnit.toFixed(1)} {getUnitLabel(profile.unit)}
+                      </p>
+                      <p className="text-gray-500 text-sm">{Math.round(day.percentage)}% of goal</p>
+                    </div>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                    <div
+                      className="bg-gradient-to-r from-blue-400 to-cyan-500 h-full rounded-full transition-all"
+                      style={{ width: `${day.percentage}%` }}
+                    ></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

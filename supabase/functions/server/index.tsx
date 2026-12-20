@@ -96,7 +96,7 @@ app.put('/make-server-9f8cc048/profile', async (c) => {
       return c.json({ error: 'Unauthorized' }, 401);
     }
 
-    const { reminderInterval, unit } = await c.req.json();
+    const { reminderInterval, unit, phoneNumber } = await c.req.json();
     const profile = await kv.get(`profile:${user.id}`);
 
     if (!profile) {
@@ -107,6 +107,7 @@ app.put('/make-server-9f8cc048/profile', async (c) => {
       ...profile,
       reminderInterval: reminderInterval !== undefined ? reminderInterval : profile.reminderInterval,
       unit: unit !== undefined ? unit : profile.unit,
+      phoneNumber: phoneNumber !== undefined ? phoneNumber : profile.phoneNumber,
     };
 
     await kv.set(`profile:${user.id}`, updatedProfile);
@@ -166,6 +167,58 @@ app.post('/make-server-9f8cc048/water-entries', async (c) => {
   } catch (error: any) {
     console.error('Error adding water entry:', error);
     return c.json({ error: error.message || 'Failed to add water entry' }, 500);
+  }
+});
+
+// Update water entry
+app.put('/make-server-9f8cc048/water-entries', async (c) => {
+  try {
+    const accessToken = c.req.header('Authorization')?.split(' ')[1];
+    const { data: { user }, error } = await supabase.auth.getUser(accessToken);
+
+    if (!user?.id || error) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+
+    const { timestamp, newAmount } = await c.req.json();
+
+    const entries = (await kv.get(`water-entries:${user.id}`)) || [];
+    
+    const updatedEntries = entries.map((entry: any) => 
+      entry.timestamp === timestamp ? { ...entry, amount: parseFloat(newAmount) } : entry
+    );
+
+    await kv.set(`water-entries:${user.id}`, updatedEntries);
+
+    return c.json({ success: true });
+  } catch (error: any) {
+    console.error('Error updating water entry:', error);
+    return c.json({ error: error.message || 'Failed to update water entry' }, 500);
+  }
+});
+
+// Delete water entry
+app.delete('/make-server-9f8cc048/water-entries', async (c) => {
+  try {
+    const accessToken = c.req.header('Authorization')?.split(' ')[1];
+    const { data: { user }, error } = await supabase.auth.getUser(accessToken);
+
+    if (!user?.id || error) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+
+    const { timestamp } = await c.req.json();
+
+    const entries = (await kv.get(`water-entries:${user.id}`)) || [];
+    
+    const filteredEntries = entries.filter((entry: any) => entry.timestamp !== timestamp);
+
+    await kv.set(`water-entries:${user.id}`, filteredEntries);
+
+    return c.json({ success: true });
+  } catch (error: any) {
+    console.error('Error deleting water entry:', error);
+    return c.json({ error: error.message || 'Failed to delete water entry' }, 500);
   }
 });
 
