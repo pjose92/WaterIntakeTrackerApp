@@ -10,25 +10,29 @@ struct DashboardView: View {
     
     var body: some View {
         NavigationView {
-            Z OceanBackground {
-                ScrollView {
-                    VStack(spacing: 24) {
-                        // Progress Header
-                        headerView
-                        
-                        // Main Progress Circle
-                        progressCircleView
-                        
-                        // Quick Actions
-                        quickAddGrid
-                        
-                        // Recent History
-                        recentEntriesList
-                        
-                        // Weekly Chart
-                        weeklyChartView
+            ZStack {
+                Color(.systemBackground).ignoresSafeArea()
+                
+                if isLoading {
+                    ProgressView("Loading hydration data...")
+                } else {
+                    ScrollView {
+                        VStack(spacing: 24) {
+                            headerView
+                            
+                            progressCircleView
+                            
+                            quickAddGrid
+                            
+                            recentEntriesSection
+                            
+                            weeklyChartView
+                        }
+                        .padding()
                     }
-                    .padding()
+                    .refreshable {
+                        loadData()
+                    }
                 }
             }
             .navigationTitle("HydroTracker")
@@ -40,12 +44,20 @@ struct DashboardView: View {
                             .foregroundColor(.blue)
                     }
                 }
+                ToolbarItem(placement: .navigationBarLeading) {
+                    NavigationLink(destination: HistoryView(entries: entries, unitLabel: unitLabel, conversion: convertFromCups)) {
+                        Image(systemName: "clock.fill")
+                            .foregroundColor(.blue)
+                    }
+                }
             }
             .onAppear {
                 loadData()
             }
             .sheet(isPresented: $showSettings) {
-                SettingsView(profile: $profile)
+                if let profile = profile {
+                    SettingsView(profile: .constant(profile))
+                }
             }
         }
     }
@@ -76,7 +88,7 @@ struct DashboardView: View {
                 .stroke(Color.blue.opacity(0.1), lineWidth: 25)
             
             Circle()
-                .trim(from: 0, to: calculateStats().progress)
+                .trim(from: 0, to: CGFloat(calculateStats().progress))
                 .stroke(
                     LinearGradient(colors: [.blue, .cyan], startPoint: .top, endPoint: .bottom),
                     style: StrokeStyle(lineWidth: 25, lineCap: .round)
@@ -111,6 +123,34 @@ struct DashboardView: View {
                     .background(Color.blue.opacity(0.1))
                     .foregroundColor(.blue)
                     .cornerRadius(15)
+                }
+            }
+        }
+    }
+
+    private var recentEntriesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Recent Entries")
+                .font(.headline)
+            
+            if recentEntries.isEmpty {
+                Text("No entries yet today")
+                    .foregroundColor(.secondary)
+                    .padding()
+            } else {
+                ForEach(recentEntries) { entry in
+                    HStack {
+                        Image(systemName: "drop.fill")
+                            .foregroundColor(.blue)
+                        Text("\(String(format: "%.1f", convertFromCups(entry.amount))) \(unitLabel)")
+                        Spacer()
+                        Text(formatTime(entry.timestamp))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding()
+                    .background(Color(.secondarySystemBackground))
+                    .cornerRadius(12)
                 }
             }
         }
@@ -158,16 +198,55 @@ struct DashboardView: View {
     
     private func logWater(_ cups: Double) {
         Task {
-            try? await manager.addEntry(amount: cups)
-            loadData()
+            do {
+                try await manager.addEntry(amount: cups)
+                loadData()
+            } catch {
+                print("Error logging water: \(error)")
+            }
         }
     }
     
     private func calculateStats() -> HydrationStats {
-        let today = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 * 1000
-        let todayTotal = entries.filter { $0.timestamp >= today }.reduce(0) { $0 + $1.amount }
+        let todayStart = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 * 1000
+        let todayTotal = entries.filter { $0.timestamp >= todayStart }.reduce(0) { $0 + $1.amount }
         let goal = goalCups
         return HydrationStats(current: todayTotal, goal: goal, percentage: (todayTotal / goal) * 100)
+    }
+    
+    private var recentEntries: [WaterEntry] {
+        let todayStart = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 * 1000
+        return entries
+            .filter { $0.timestamp >= todayStart }
+            .sorted { $0.timestamp > $1.timestamp }
+            .prefix(3)
+            .map { $0 }
+    }
+    
+    private var weeklyData: [(day: String, amount: Double)] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let df = DateFormatter()
+        df.dateFormat = "E"
+        
+        return (0..<7).reversed().map { dayOffset in
+            let date = calendar.date(byAdding: .day, value: -dayOffset, to: today)!
+            let dayStart = date.timeIntervalSince1970 * 1000
+            let dayEnd = calendar.date(byAdding: .day, value: 1, to: date)!.timeIntervalSince1970 * 1000
+            
+            let total = entries
+                .filter { $0.timestamp >= dayStart && $0.timestamp < dayEnd }
+                .reduce(0) { $0 + $1.amount }
+                
+            return (day: df.string(from: date), amount: convertFromCups(total))
+        }
+    }
+    
+    private func formatTime(_ timestamp: Double) -> String {
+        let date = Date(timeIntervalSince1970: timestamp / 1000)
+        let df = DateFormatter()
+        df.timeStyle = .short
+        return df.string(from: date)
     }
     
     private var goalCups: Double {
@@ -187,17 +266,6 @@ struct DashboardView: View {
         case "oz": return cups * 8
         case "liters": return cups * 0.24
         default: return cups
-        }
-    }
-}
-
-struct OceanBackground<Content: View>: View {
-    let content: Content
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View {
-        ZStack {
-            Color(.systemBackground).ignoresSafeArea()
-            content
         }
     }
 }
