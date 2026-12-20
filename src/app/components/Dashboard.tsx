@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
-import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X } from 'lucide-react';
+import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 interface DashboardProps {
   accessToken: string;
@@ -34,6 +35,12 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const [editingEntryIndex, setEditingEntryIndex] = useState<number | null>(null);
   const [editAmount, setEditAmount] = useState('');
   const [showWeeklyView, setShowWeeklyView] = useState(false);
+  const [showEducationModal, setShowEducationModal] = useState(false);
+  const [showCharts, setShowCharts] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [viewMode, setViewMode] = useState<'today' | 'date' | 'range'>('today');
+  const [startDate, setStartDate] = useState<Date>(new Date());
+  const [endDate, setEndDate] = useState<Date>(new Date());
 
   useEffect(() => {
     loadProfile();
@@ -254,6 +261,63 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     }
     
     return weekData;
+  };
+
+  const getFilteredEntries = () => {
+    if (viewMode === 'today') {
+      return todayEntries;
+    } else if (viewMode === 'date') {
+      const dateStart = new Date(selectedDate);
+      dateStart.setHours(0, 0, 0, 0);
+      const dateEnd = new Date(selectedDate);
+      dateEnd.setHours(23, 59, 59, 999);
+      return entries.filter(
+        (entry) => entry.timestamp >= dateStart.getTime() && entry.timestamp <= dateEnd.getTime()
+      );
+    } else if (viewMode === 'range') {
+      const rangeStart = new Date(startDate);
+      rangeStart.setHours(0, 0, 0, 0);
+      const rangeEnd = new Date(endDate);
+      rangeEnd.setHours(23, 59, 59, 999);
+      return entries.filter(
+        (entry) => entry.timestamp >= rangeStart.getTime() && entry.timestamp <= rangeEnd.getTime()
+      );
+    }
+    return todayEntries;
+  };
+
+  const getChartData = () => {
+    const chartData = [];
+    const daysToShow = 14; // Last 14 days
+    const currentDate = new Date();
+    
+    for (let i = daysToShow - 1; i >= 0; i--) {
+      const date = new Date(currentDate);
+      date.setDate(date.getDate() - i);
+      date.setHours(0, 0, 0, 0);
+      const dayStart = date.getTime();
+      const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+      
+      const dayEntries = entries.filter(
+        (entry) => entry.timestamp >= dayStart && entry.timestamp < dayEnd
+      );
+      const totalCups = dayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+      
+      chartData.push({
+        date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        amount: parseFloat(convertFromCups(totalCups, profile.unit).toFixed(1)),
+        goal: parseFloat(dailyGoalInUnit.toFixed(1)),
+      });
+    }
+    
+    return chartData;
+  };
+
+  const formatDateForInput = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   if (!profile) {
@@ -609,6 +673,212 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Charts Section */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-gray-900">Hydration Trends</h2>
+            <button
+              onClick={() => setShowCharts(!showCharts)}
+              className="text-blue-500 hover:text-blue-600 text-sm"
+            >
+              {showCharts ? 'Hide' : 'Show'} Charts
+            </button>
+          </div>
+          {showCharts && (
+            <div className="space-y-6">
+              <div>
+                <h3 className="text-gray-700 mb-3">14-Day Trend (Line Chart)</h3>
+                <ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={getChartData()}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <XAxis dataKey="date" stroke="#6b7280" style={{ fontSize: '12px' }} />
+                    <YAxis stroke="#6b7280" style={{ fontSize: '12px' }} />
+                    <Tooltip />
+                    <Legend />
+                    <Line type="monotone" dataKey="amount" stroke="#3b82f6" strokeWidth={2} name={`Water (${getUnitLabel(profile.unit)})`} />
+                    <Line type="monotone" dataKey="goal" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" name="Daily Goal" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <div>
+                <h3 className="text-gray-700 mb-3">14-Day Comparison (Bar Chart)</h3>
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={getChartData()}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <XAxis dataKey="date" stroke="#6b7280" style={{ fontSize: '12px' }} />
+                    <YAxis stroke="#6b7280" style={{ fontSize: '12px' }} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="amount" fill="#3b82f6" name={`Water (${getUnitLabel(profile.unit)})`} />
+                    <Bar dataKey="goal" fill="#10b981" opacity={0.5} name="Daily Goal" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Date Filtering */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-gray-900">Filter Entries</h2>
+            <Calendar className="w-5 h-5 text-blue-500" />
+          </div>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <button
+                onClick={() => setViewMode('today')}
+                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${\n                  viewMode === 'today'\n                    ? 'bg-blue-500 text-white'\n                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'\n                }`}\n              >\n                Today\n              </button>\n              <button\n                onClick={() => setViewMode('date')}\n                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${\n                  viewMode === 'date'\n                    ? 'bg-blue-500 text-white'\n                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'\n                }`}\n              >\n                Specific Date\n              </button>\n              <button\n                onClick={() => setViewMode('range')}\n                className={`flex-1 py-2 px-4 rounded-lg transition-colors ${\n                  viewMode === 'range'\n                    ? 'bg-blue-500 text-white'\n                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'\n                }`}\n              >\n                Date Range\n              </button>\n            </div>\n\n            {viewMode === 'date' && (\n              <div>\n                <label htmlFor="singleDate" className="block text-gray-700 mb-2">\n                  Select Date\n                </label>\n                <input\n                  id="singleDate"\n                  type="date"\n                  value={formatDateForInput(selectedDate)}\n                  onChange={(e) => setSelectedDate(new Date(e.target.value))}\n                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"\n                />\n              </div>\n            )}\n\n            {viewMode === 'range' && (\n              <div className="grid grid-cols-2 gap-4">\n                <div>\n                  <label htmlFor="startDate" className="block text-gray-700 mb-2">\n                    Start Date\n                  </label>\n                  <input\n                    id="startDate"\n                    type="date"\n                    value={formatDateForInput(startDate)}\n                    onChange={(e) => setStartDate(new Date(e.target.value))}\n                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"\n                  />\n                </div>\n                <div>\n                  <label htmlFor="endDate" className="block text-gray-700 mb-2">\n                    End Date\n                  </label>\n                  <input\n                    id="endDate"\n                    type="date"\n                    value={formatDateForInput(endDate)}\n                    onChange={(e) => setEndDate(new Date(e.target.value))}\n                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"\n                  />\n                </div>\n              </div>\n            )}\n\n            <div className="pt-4 border-t border-gray-200">\n              <h3 className="text-gray-700 mb-3">Filtered Results</h3>\n              <div className="space-y-2">\n                {getFilteredEntries().length === 0 ? (\n                  <p className="text-gray-500 text-center py-4">No entries found for selected period</p>\n                ) : (\n                  <>\n                    <div className="p-4 bg-blue-50 rounded-lg">\n                      <p className="text-gray-600 mb-1">Total Water</p>\n                      <p className="text-blue-700 text-lg">\n                        {convertFromCups(\n                          getFilteredEntries().reduce((sum, e) => sum + e.amount, 0),\n                          profile.unit\n                        ).toFixed(1)}{' '}\n                        {getUnitLabel(profile.unit)}\n                      </p>\n                    </div>\n                    <div className="max-h-48 overflow-y-auto space-y-2">\n                      {getFilteredEntries()\n                        .sort((a, b) => b.timestamp - a.timestamp)\n                        .map((entry) => (\n                          <div\n                            key={entry.timestamp}\n                            className="flex items-center justify-between p-2 bg-gray-50 rounded-lg text-sm"\n                          >\n                            <span className="text-gray-900">\n                              {convertFromCups(entry.amount, profile.unit).toFixed(1)} {getUnitLabel(profile.unit)}\n                            </span>\n                            <span className="text-gray-500">\n                              {new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString()}\n                            </span>\n                          </div>\n                        ))}\n                    </div>\n                  </>\n                )}\n              </div>\n            </div>\n          </div>\n        </div>
+
+        {/* Education Button */}
+        <div className="flex justify-center mb-6">
+          <button
+            onClick={() => setShowEducationModal(true)}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg hover:from-blue-600 hover:to-cyan-600 transition-all shadow-lg"
+          >
+            <Info className="w-5 h-5" />
+            Learn About Hydration
+          </button>
+        </div>
+
+        {/* Education Modal */}
+        {showEducationModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50" onClick={() => setShowEducationModal(false)}>
+            <div className="bg-white rounded-2xl shadow-xl max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="sticky top-0 bg-white border-b border-gray-200 p-6 flex items-center justify-between">
+                <h2 className="text-gray-900">Hydration Education</h2>
+                <button
+                  onClick={() => setShowEducationModal(false)}
+                  className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="p-6 space-y-6">
+                <div>
+                  <h3 className="text-blue-600 mb-3">💧 Why Water is Essential</h3>
+                  <p className="text-gray-700 leading-relaxed">
+                    Water makes up about 60% of your body weight and is crucial for every cell, tissue, and organ to function properly.
+                    It regulates body temperature, transports nutrients, removes waste, cushions joints, and protects sensitive tissues.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-blue-600 mb-3">📊 Daily Water Intake Recommendations</h3>
+                  <div className="space-y-2 text-gray-700">
+                    <p><strong>For Men:</strong> About 15.5 cups (3.7 liters) per day</p>
+                    <p><strong>For Women:</strong> About 11.5 cups (2.7 liters) per day</p>
+                    <p className="text-sm text-gray-600 mt-2">
+                      *These are general guidelines from the U.S. National Academies of Sciences, Engineering, and Medicine.
+                      Individual needs vary based on activity level, climate, and health status.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-blue-600 mb-3">✨ Benefits of Proper Hydration</h3>
+                  <ul className="space-y-2 text-gray-700">
+                    <li className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span><strong>Improved Physical Performance:</strong> Prevents muscle fatigue and enhances endurance</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span><strong>Better Brain Function:</strong> Enhances concentration, mood, and memory</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span><strong>Weight Management:</strong> Helps control appetite and boosts metabolism</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span><strong>Healthier Skin:</strong> Maintains skin moisture and reduces appearance of wrinkles</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span><strong>Digestive Health:</strong> Prevents constipation and aids in nutrient absorption</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span><strong>Kidney Function:</strong> Helps flush out toxins and prevents kidney stones</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span><strong>Energy Boost:</strong> Reduces fatigue and increases alertness</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-blue-600 mb-3">⚠️ Signs of Dehydration</h3>
+                  <div className="grid grid-cols-2 gap-3 text-gray-700">
+                    <div className="p-3 bg-red-50 rounded-lg">
+                      <p>• Thirst</p>
+                      <p>• Dark urine</p>
+                      <p>• Fatigue</p>
+                      <p>• Dizziness</p>
+                    </div>
+                    <div className="p-3 bg-red-50 rounded-lg">
+                      <p>• Dry mouth</p>
+                      <p>• Headache</p>
+                      <p>• Decreased urination</p>
+                      <p>• Dry skin</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-blue-600 mb-3">💡 Tips for Staying Hydrated</h3>
+                  <ul className="space-y-2 text-gray-700">
+                    <li className="flex items-start gap-2">
+                      <span className="text-blue-500 mt-1">1.</span>
+                      <span>Carry a reusable water bottle with you throughout the day</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-blue-500 mt-1">2.</span>
+                      <span>Drink water before, during, and after exercise</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-blue-500 mt-1">3.</span>
+                      <span>Set reminders on your phone or use an app like HydroTracker</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-blue-500 mt-1">4.</span>
+                      <span>Drink water when you wake up and before each meal</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-blue-500 mt-1">5.</span>
+                      <span>Eat water-rich foods like fruits and vegetables</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-blue-500 mt-1">6.</span>
+                      <span>Flavor your water with lemon, cucumber, or mint if you find it bland</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-blue-600 mb-3">🏃 When to Drink More Water</h3>
+                  <ul className="space-y-2 text-gray-700">
+                    <li>• During hot weather or humid conditions</li>
+                    <li>• When you're physically active or exercising</li>
+                    <li>• If you have a fever, diarrhea, or vomiting</li>
+                    <li>• During pregnancy or while breastfeeding</li>
+                    <li>• In high-altitude environments</li>
+                  </ul>
+                </div>
+
+                <div className="bg-cyan-50 p-4 rounded-lg border-l-4 border-cyan-500">
+                  <p className="text-gray-800">
+                    <strong>Remember:</strong> Listen to your body! Thirst is a good indicator, but don't wait until you're thirsty.
+                    Your urine color is also a helpful guide—pale yellow indicates good hydration, while dark yellow suggests you need more water.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )}
