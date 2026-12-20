@@ -12,3 +12,7 @@ are reflected through hot reload.
 - `src/main.tsx` - Browser entry point
 - `vite.figma.config.ts` - Figma Make wrapper configuration
 - `.mise.toml` - Toolchain versions
+
+## Project Guidelines
+
+Read and always follow the instructions in the [project guidelines](guidelines/Guidelines.md) unless the user requests otherwise.
