@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
-import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award } from 'lucide-react';
+import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award, Flame, Share2, Copy, Facebook, Twitter } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -275,6 +275,102 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
 
   const quickAddAmount1 = profile ? (profile.unit === 'oz' ? 8 : profile.unit === 'liters' ? 0.25 : 1) : 1;
   const quickAddAmount2 = profile ? (profile.unit === 'oz' ? 16 : profile.unit === 'liters' ? 0.5 : 2) : 2;
+
+  // Calculate streak
+  const calculateStreak = () => {
+    if (!profile) return { current: 0, best: 0 };
+    
+    const daysData = [];
+    const currentDate = new Date();
+    
+    // Go back up to 100 days to calculate streaks
+    for (let i = 0; i < 100; i++) {
+      const date = new Date(currentDate);
+      date.setDate(date.getDate() - i);
+      date.setHours(0, 0, 0, 0);
+      const dayStart = date.getTime();
+      const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+      
+      const dayEntries = entries.filter(
+        (entry) => entry.timestamp >= dayStart && entry.timestamp < dayEnd
+      );
+      const totalCups = dayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+      const goalMet = totalCups >= dailyGoalCups;
+      
+      daysData.push({ date: dayStart, goalMet });
+    }
+    
+    // Calculate current streak (starts from today)
+    let currentStreak = 0;
+    for (let i = 0; i < daysData.length; i++) {
+      if (daysData[i].goalMet) {
+        currentStreak++;
+      } else {
+        break;
+      }
+    }
+    
+    // Calculate best streak
+    let bestStreak = 0;
+    let tempStreak = 0;
+    for (let i = 0; i < daysData.length; i++) {
+      if (daysData[i].goalMet) {
+        tempStreak++;
+        if (tempStreak > bestStreak) {
+          bestStreak = tempStreak;
+        }
+      } else {
+        tempStreak = 0;
+      }
+    }
+    
+    return { current: currentStreak, best: bestStreak };
+  };
+
+  const streakData = calculateStreak();
+
+  // Get motivational message based on progress
+  const getMotivationalMessage = () => {
+    const percentage = progressPercentage;
+    
+    if (percentage === 0) {
+      return "🌅 Start your hydration journey! Every drop counts.";
+    } else if (percentage < 25) {
+      return "💪 Great start! Keep sipping to reach your goal.";
+    } else if (percentage < 50) {
+      return "🚀 You're making progress! Halfway there, keep it up!";
+    } else if (percentage < 75) {
+      return "⭐ Excellent work! You're over halfway to your goal!";
+    } else if (percentage < 100) {
+      return "🎯 Almost there! Just a little more to reach your goal!";
+    } else {
+      return "🏆 Outstanding! You've achieved your hydration goal today!";
+    }
+  };
+
+  // Social sharing functions
+  const shareToTwitter = () => {
+    const text = `I'm staying hydrated with HydroTracker! 💧\n\n🔥 Current streak: ${streakData.current} days\n📊 Today's progress: ${Math.round(progressPercentage)}%\n🎯 Goal: ${dailyGoalInUnit.toFixed(1)} ${getUnitLabel(profile!.unit)}\n\n#HydroTracker #StayHydrated`;
+    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'width=550,height=420');
+  };
+
+  const shareToFacebook = () => {
+    const text = `I'm staying hydrated with HydroTracker! My current streak is ${streakData.current} days and I'm ${Math.round(progressPercentage)}% towards today's goal!`;
+    const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}&quote=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'width=550,height=420');
+  };
+
+  const copyShareText = async () => {
+    const text = `🌊 HydroTracker Stats 🌊\n\n💧 Current Streak: ${streakData.current} days\n🏆 Best Streak: ${streakData.best} days\n📊 Today's Progress: ${Math.round(progressPercentage)}%\n✨ Amount: ${totalTodayInUnit.toFixed(1)} / ${dailyGoalInUnit.toFixed(1)} ${getUnitLabel(profile!.unit)}\n\nStay hydrated! 💪`;
+    
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Copied to clipboard! Share your achievement with friends.');
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
 
   // Check if goal is reached and trigger celebration
   useEffect(() => {
@@ -558,6 +654,93 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
               </button>
             </div>
           )}
+        </div>
+
+        {/* Streak & Achievements Card */}
+        <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl shadow-lg p-6 mb-6 border-2 border-orange-200">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Flame className="w-6 h-6 text-orange-500" />
+              <h2 className="text-gray-900">Streak</h2>
+            </div>
+            <div className="text-right">
+              <p className="text-orange-600">🔥 {streakData.current} {streakData.current === 1 ? 'day' : 'days'}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="text-center p-4 bg-white rounded-xl border-2 border-orange-100">
+              <p className="text-gray-600 mb-1">Current Streak</p>
+              <div className="flex items-center justify-center gap-2">
+                <Flame className="w-8 h-8 text-orange-500" />
+                <p className="text-orange-700">{streakData.current}</p>
+              </div>
+              <p className="text-gray-500 text-sm mt-1">consecutive days</p>
+            </div>
+            <div className="text-center p-4 bg-white rounded-xl border-2 border-yellow-100">
+              <p className="text-gray-600 mb-1">Best Streak</p>
+              <div className="flex items-center justify-center gap-2">
+                <Award className="w-8 h-8 text-yellow-500" />
+                <p className="text-yellow-700">{streakData.best}</p>
+              </div>
+              <p className="text-gray-500 text-sm mt-1">personal record</p>
+            </div>
+          </div>
+          {streakData.current >= 3 && (
+            <div className="mt-4 p-3 bg-gradient-to-r from-orange-100 to-amber-100 rounded-lg text-center">
+              <p className="text-orange-800">🎊 Amazing! You're on fire! Keep the streak alive!</p>
+            </div>
+          )}
+          {streakData.current === 0 && (
+            <div className="mt-4 p-3 bg-white rounded-lg text-center border border-orange-200">
+              <p className="text-gray-700">💪 Start a new streak by reaching your goal today!</p>
+            </div>
+          )}
+        </div>
+
+        {/* Motivational Message Card */}
+        <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl shadow-lg p-6 mb-6 border-2 border-purple-200">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center">
+              <span className="text-2xl">
+                {progressPercentage === 0 ? '🌅' : progressPercentage < 50 ? '💪' : progressPercentage < 75 ? '⭐' : progressPercentage < 100 ? '🎯' : '🏆'}
+              </span>
+            </div>
+            <div className="flex-1">
+              <p className="text-purple-900">{getMotivationalMessage()}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Social Sharing Card */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Share2 className="w-5 h-5 text-blue-500" />
+            <h2 className="text-gray-900">Share Your Progress</h2>
+          </div>
+          <p className="text-gray-600 mb-4 text-sm">Celebrate your achievements and inspire others!</p>
+          <div className="grid grid-cols-3 gap-3">
+            <button
+              onClick={shareToTwitter}
+              className="flex flex-col items-center gap-2 p-4 bg-sky-50 hover:bg-sky-100 rounded-lg transition-colors border border-sky-200"
+            >
+              <Twitter className="w-6 h-6 text-sky-500" />
+              <span className="text-xs text-gray-700">Twitter</span>
+            </button>
+            <button
+              onClick={shareToFacebook}
+              className="flex flex-col items-center gap-2 p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors border border-blue-200"
+            >
+              <Facebook className="w-6 h-6 text-blue-600" />
+              <span className="text-xs text-gray-700">Facebook</span>
+            </button>
+            <button
+              onClick={copyShareText}
+              className="flex flex-col items-center gap-2 p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
+            >
+              <Copy className="w-6 h-6 text-gray-600" />
+              <span className="text-xs text-gray-700">Copy</span>
+            </button>
+          </div>
         </div>
 
         {/* Recent Entries */}
