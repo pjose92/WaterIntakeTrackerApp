@@ -7,6 +7,8 @@ interface DashboardProps {
   onLogout: () => void;
 }
 
+type Unit = 'oz' | 'cups' | 'liters';
+
 interface WaterEntry {
   timestamp: number;
   amount: number;
@@ -15,6 +17,7 @@ interface WaterEntry {
 interface Profile {
   gender: 'male' | 'female';
   reminderInterval: number;
+  unit: Unit;
 }
 
 export function Dashboard({ accessToken, onLogout }: DashboardProps) {
@@ -25,6 +28,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const [lastReminder, setLastReminder] = useState<number>(Date.now());
   const [showSettings, setShowSettings] = useState(false);
   const [newReminderInterval, setNewReminderInterval] = useState(2);
+  const [newUnit, setNewUnit] = useState<Unit>('cups');
 
   useEffect(() => {
     loadProfile();
@@ -73,6 +77,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         const data = await response.json();
         setProfile(data.profile);
         setNewReminderInterval(data.profile.reminderInterval);
+        setNewUnit(data.profile.unit);
       }
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -133,7 +138,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
-          body: JSON.stringify({ reminderInterval: newReminderInterval }),
+          body: JSON.stringify({ reminderInterval: newReminderInterval, unit: newUnit }),
         }
       );
 
@@ -157,8 +162,27 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     );
   }
 
+  // Helper functions for unit conversion
+  const convertFromCups = (cups: number, unit: Unit): number => {
+    if (unit === 'oz') return cups * 8;
+    if (unit === 'liters') return cups * 0.24;
+    return cups;
+  };
+
+  const convertToCups = (amount: number, unit: Unit): number => {
+    if (unit === 'oz') return amount / 8;
+    if (unit === 'liters') return amount / 0.24;
+    return amount;
+  };
+
+  const getUnitLabel = (unit: Unit): string => {
+    if (unit === 'oz') return 'oz';
+    if (unit === 'liters') return 'L';
+    return 'cups';
+  };
+
   const dailyGoalCups = profile.gender === 'male' ? 15.5 : 11.5;
-  const dailyGoalLiters = profile.gender === 'male' ? 3.7 : 2.7;
+  const dailyGoalInUnit = convertFromCups(dailyGoalCups, profile.unit);
 
   // Calculate today's total
   const today = new Date();
@@ -166,8 +190,12 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const todayTimestamp = today.getTime();
 
   const todayEntries = entries.filter((entry) => entry.timestamp >= todayTimestamp);
-  const totalToday = todayEntries.reduce((sum, entry) => sum + entry.amount, 0);
-  const progressPercentage = Math.min((totalToday / dailyGoalCups) * 100, 100);
+  const totalTodayCups = todayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+  const totalTodayInUnit = convertFromCups(totalTodayCups, profile.unit);
+  const progressPercentage = Math.min((totalTodayCups / dailyGoalCups) * 100, 100);
+
+  const quickAddAmount1 = profile.unit === 'oz' ? 8 : profile.unit === 'liters' ? 0.25 : 1;
+  const quickAddAmount2 = profile.unit === 'oz' ? 16 : profile.unit === 'liters' ? 0.5 : 2;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 p-4 pb-24">
@@ -217,6 +245,21 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   <option value={4}>Every 4 hours</option>
                 </select>
               </div>
+              <div>
+                <label htmlFor="unitSetting" className="block text-gray-700 mb-2">
+                  Unit
+                </label>
+                <select
+                  id="unitSetting"
+                  value={newUnit}
+                  onChange={(e) => setNewUnit(e.target.value as Unit)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="oz">Ounces (oz)</option>
+                  <option value="cups">Cups</option>
+                  <option value="liters">Liters (L)</option>
+                </select>
+              </div>
               <button
                 onClick={updateReminderInterval}
                 className="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition-colors"
@@ -249,29 +292,27 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div className="text-center p-4 bg-blue-50 rounded-xl">
               <p className="text-gray-600 mb-1">Current</p>
-              <p className="text-blue-700">{totalToday.toFixed(1)} cups</p>
-              <p className="text-gray-500 text-sm">{(totalToday * 0.24).toFixed(2)} L</p>
+              <p className="text-blue-700">{totalTodayInUnit.toFixed(1)} {getUnitLabel(profile.unit)}</p>
             </div>
             <div className="text-center p-4 bg-cyan-50 rounded-xl">
               <p className="text-gray-600 mb-1">Goal</p>
-              <p className="text-cyan-700">{dailyGoalCups} cups</p>
-              <p className="text-gray-500 text-sm">{dailyGoalLiters} L</p>
+              <p className="text-cyan-700">{dailyGoalInUnit.toFixed(1)} {getUnitLabel(profile.unit)}</p>
             </div>
           </div>
 
           {/* Quick Add Buttons */}
           <div className="grid grid-cols-3 gap-3">
             <button
-              onClick={() => addWaterEntry(1)}
+              onClick={() => addWaterEntry(quickAddAmount1)}
               className="py-3 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
             >
-              +1 cup
+              +{quickAddAmount1} {getUnitLabel(profile.unit)}
             </button>
             <button
-              onClick={() => addWaterEntry(2)}
+              onClick={() => addWaterEntry(quickAddAmount2)}
               className="py-3 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
             >
-              +2 cups
+              +{quickAddAmount2} {getUnitLabel(profile.unit)}
             </button>
             <button
               onClick={() => setShowCustomInput(!showCustomInput)}
@@ -287,7 +328,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
               <input
                 type="number"
                 step="0.1"
-                placeholder="Enter cups"
+                placeholder={`Enter ${getUnitLabel(profile.unit)}`}
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
                 className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -296,7 +337,8 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                 onClick={() => {
                   const amount = parseFloat(customAmount);
                   if (amount > 0) {
-                    addWaterEntry(amount);
+                    const amountInCups = convertToCups(amount, profile.unit);
+                    addWaterEntry(amountInCups);
                   }
                 }}
                 className="px-6 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors"
@@ -329,7 +371,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                         <Droplet className="w-5 h-5 text-blue-500" fill="currentColor" />
                       </div>
                       <div>
-                        <p className="text-gray-900">{entry.amount.toFixed(1)} cups</p>
+                        <p className="text-gray-900">{convertFromCups(entry.amount, profile.unit).toFixed(1)} {getUnitLabel(profile.unit)}</p>
                         <p className="text-gray-500 text-sm">
                           {new Date(entry.timestamp).toLocaleTimeString()}
                         </p>

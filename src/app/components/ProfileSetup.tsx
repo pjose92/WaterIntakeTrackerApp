@@ -7,9 +7,12 @@ interface ProfileSetupProps {
   onComplete: () => void;
 }
 
+type Unit = 'oz' | 'cups' | 'liters';
+
 export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [reminderInterval, setReminderInterval] = useState(2);
+  const [unit, setUnit] = useState<Unit>('cups');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,6 +33,7 @@ export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
           body: JSON.stringify({
             gender,
             reminderInterval,
+            unit,
           }),
         }
       );
@@ -49,7 +53,17 @@ export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
     }
   };
 
-  const dailyGoal = gender === 'male' ? '15.5 cups (3.7 liters)' : '11.5 cups (2.7 liters)';
+  const getDailyGoal = () => {
+    if (gender === 'male') {
+      if (unit === 'oz') return '124 oz';
+      if (unit === 'liters') return '3.7 liters';
+      return '15.5 cups';
+    } else {
+      if (unit === 'oz') return '92 oz';
+      if (unit === 'liters') return '2.7 liters';
+      return '11.5 cups';
+    }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-cyan-50 p-4">
@@ -91,10 +105,49 @@ export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
             </div>
           </div>
 
+          <div>
+            <label className="block text-gray-700 mb-3">Measurement Unit</label>
+            <div className="grid grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => setUnit('oz')}
+                className={`py-3 px-4 rounded-lg border-2 transition-all ${
+                  unit === 'oz'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700'
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+              >
+                Oz
+              </button>
+              <button
+                type="button"
+                onClick={() => setUnit('cups')}
+                className={`py-3 px-4 rounded-lg border-2 transition-all ${
+                  unit === 'cups'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700'
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+              >
+                Cups
+              </button>
+              <button
+                type="button"
+                onClick={() => setUnit('liters')}
+                className={`py-3 px-4 rounded-lg border-2 transition-all ${
+                  unit === 'liters'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700'
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+              >
+                Liters
+              </button>
+            </div>
+          </div>
+
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <p className="text-gray-700">
               <span>Daily Goal: </span>
-              <span className="text-blue-700">{dailyGoal}</span>
+              <span className="text-blue-700">{getDailyGoal()}</span>
             </p>
           </div>
 

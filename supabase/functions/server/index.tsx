@@ -67,11 +67,12 @@ app.post('/make-server-9f8cc048/profile', async (c) => {
       return c.json({ error: 'Unauthorized' }, 401);
     }
 
-    const { gender, reminderInterval } = await c.req.json();
+    const { gender, reminderInterval, unit } = await c.req.json();
 
     const profile = {
       gender,
       reminderInterval,
+      unit: unit || 'cups',
       createdAt: Date.now(),
     };
 
@@ -94,7 +95,7 @@ app.put('/make-server-9f8cc048/profile', async (c) => {
       return c.json({ error: 'Unauthorized' }, 401);
     }
 
-    const { reminderInterval } = await c.req.json();
+    const { reminderInterval, unit } = await c.req.json();
     const profile = await kv.get(`profile:${user.id}`);
 
     if (!profile) {
@@ -103,7 +104,8 @@ app.put('/make-server-9f8cc048/profile', async (c) => {
 
     const updatedProfile = {
       ...profile,
-      reminderInterval,
+      reminderInterval: reminderInterval !== undefined ? reminderInterval : profile.reminderInterval,
+      unit: unit !== undefined ? unit : profile.unit,
     };
 
     await kv.set(`profile:${user.id}`, updatedProfile);
