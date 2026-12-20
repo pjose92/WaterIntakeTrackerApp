@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
-import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award, Flame, Share2, Copy, Facebook, Twitter, Moon, Sun, Download, PlusCircle } from 'lucide-react';
+import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award, Flame, Share2, Copy, Moon, Sun, Download, PlusCircle } from 'lucide-react';
+import { Facebook, Twitter } from 'lucide-react-0.487.0';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
