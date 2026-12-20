@@ -277,6 +277,14 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     }
   };
 
+  const undoLastEntry = () => {
+    if (entries.length === 0) return;
+    const sorted = [...entries].sort((a, b) => b.timestamp - a.timestamp);
+    const last = sorted[0];
+    deleteWaterEntry(last.timestamp);
+    toast.success('Undid last entry');
+  };
+
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
@@ -1028,6 +1036,18 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
               Custom
             </button>
           </div>
+
+          {entries.length > 0 && (
+            <div className="mt-3">
+              <button
+                onClick={undoLastEntry}
+                className="w-full py-2 text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 flex items-center justify-center gap-1 transition-colors"
+              >
+                <Undo2 className="w-3 h-3" />
+                Undo Last Drink
+              </button>
+            </div>
+          )}
 
           {showCustomInput && (
             <div className="mt-4 flex gap-2">

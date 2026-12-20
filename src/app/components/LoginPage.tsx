@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../utils/supabase/client';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { Droplet } from 'lucide-react';
+import { Droplet, Eye, EyeOff } from 'lucide-react';
 
 export function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -12,6 +12,20 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const getFriendlyErrorMessage = (msg: string) => {
+    if (msg.includes('Invalid login credentials')) {
+      return 'Incorrect email or password. Please try again.';
+    }
+    if (msg.includes('Email not confirmed')) {
+      return 'Please verify your email address before signing in.';
+    }
+    if (msg.includes('User already registered')) {
+      return 'An account with this email already exists.';
+    }
+    return msg;
+  };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,15 +34,16 @@ export function LoginPage() {
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
       if (error) {
-        setError(error.message);
+        setError(getFriendlyErrorMessage(error.message));
+        setPassword(''); // Clear password on failure for security
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred during sign in');
+      setError('Connection failed. Please check your internet.');
     } finally {
       setLoading(false);
     }
@@ -221,15 +236,24 @@ export function LoginPage() {
                 </button>
               )}
             </div>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              required
-              minLength={6}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                required
+                minLength={6}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </div>
 
           {error && (
