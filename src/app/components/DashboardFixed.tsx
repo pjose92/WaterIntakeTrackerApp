@@ -393,8 +393,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         copied = true;
       }
     } catch (err) {
-      console.error('Clipboard API failed:', err);
-      // Will use fallback below
+      // Clipboard API blocked - will use fallback (this is expected in some environments)
     }
     
     // Fallback method for browsers that block clipboard API
@@ -415,7 +414,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
           copied = true;
         }
       } catch (execErr) {
-        console.error('Fallback copy failed:', execErr);
+        // Silently handle - will show manual copy prompt below
       }
     }
     
