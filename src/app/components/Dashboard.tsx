@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
-import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface DashboardProps {
   accessToken: string;
@@ -43,6 +44,8 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const [viewMode, setViewMode] = useState<'today' | 'date' | 'range'>('today');
   const [startDate, setStartDate] = useState<Date>(new Date());
   const [endDate, setEndDate] = useState<Date>(new Date());
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [lastGoalReached, setLastGoalReached] = useState(false);
 
   useEffect(() => {
     loadProfile();
@@ -368,6 +371,18 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const quickAddAmount1 = profile.unit === 'oz' ? 8 : profile.unit === 'liters' ? 0.25 : 1;
   const quickAddAmount2 = profile.unit === 'oz' ? 16 : profile.unit === 'liters' ? 0.5 : 2;
 
+  // Check if goal is reached and trigger celebration
+  useEffect(() => {
+    const goalReached = progressPercentage >= 100;
+    
+    if (goalReached && !lastGoalReached) {
+      setShowCelebration(true);
+      setTimeout(() => setShowCelebration(false), 5000); // Hide after 5 seconds
+    }
+    
+    setLastGoalReached(goalReached);
+  }, [progressPercentage]);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 p-4 pb-24">
       <div className="max-w-2xl mx-auto">
@@ -494,13 +509,13 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
           {/* Quick Add Buttons */}
           <div className="grid grid-cols-3 gap-3">
             <button
-              onClick={() => addWaterEntry(quickAddAmount1)}
+              onClick={() => addWaterEntry(convertToCups(quickAddAmount1, profile.unit))}
               className="py-3 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
             >
               +{quickAddAmount1} {getUnitLabel(profile.unit)}
             </button>
             <button
-              onClick={() => addWaterEntry(quickAddAmount2)}
+              onClick={() => addWaterEntry(convertToCups(quickAddAmount2, profile.unit))}
               className="py-3 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors"
             >
               +{quickAddAmount2} {getUnitLabel(profile.unit)}
@@ -856,6 +871,92 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             Learn About Hydration
           </button>
         </div>
+
+        {/* Celebration Animation */}
+        <AnimatePresence>
+          {showCelebration && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+            >
+              <motion.div
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                exit={{ scale: 0, rotate: 180 }}
+                transition={{ type: "spring", duration: 0.8 }}
+                className="bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500 rounded-2xl shadow-2xl p-8 max-w-md text-center"
+              >
+                <motion.div
+                  animate={{ 
+                    scale: [1, 1.2, 1],
+                    rotate: [0, 360, 0]
+                  }}
+                  transition={{ 
+                    duration: 2,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                  }}
+                  className="inline-block mb-6"
+                >
+                  <Award className="w-24 h-24 text-yellow-300" />
+                </motion.div>
+                <motion.h2 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="text-white mb-4 text-3xl"
+                >
+                  🎉 Goal Achieved! 🎉
+                </motion.h2>
+                <motion.p
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="text-white text-lg mb-6"
+                >
+                  Fantastic job! You've reached your daily hydration goal. Keep up the excellent work!
+                </motion.p>
+                <motion.button
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.6 }}
+                  onClick={() => setShowCelebration(false)}
+                  className="px-6 py-3 bg-white text-blue-600 rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
+                >
+                  Amazing!
+                </motion.button>
+              </motion.div>
+
+              {/* Floating confetti elements */}
+              {[...Array(20)].map((_, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ 
+                    y: -100, 
+                    x: Math.random() * window.innerWidth,
+                    opacity: 1 
+                  }}
+                  animate={{ 
+                    y: window.innerHeight + 100,
+                    rotate: Math.random() * 720 - 360,
+                  }}
+                  transition={{
+                    duration: Math.random() * 3 + 2,
+                    repeat: Infinity,
+                    ease: "linear",
+                    delay: Math.random() * 2
+                  }}
+                  className="fixed w-3 h-3 rounded-full"
+                  style={{
+                    backgroundColor: ['#3b82f6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444'][Math.floor(Math.random() * 5)]
+                  }}
+                />
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Education Modal */}
         {showEducationModal && (
