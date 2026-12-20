@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { projectId, publicAnonKey } from './utils/supabase/info';
 import { LoginPage } from './components/LoginPage';
 import { ProfileSetup } from './components/ProfileSetup';
-import { Dashboard } from './components/Dashboard';
+import { Dashboard } from './components/DashboardFixed';
 
 const supabase = createClient(
   `https://${projectId}.supabase.co`,

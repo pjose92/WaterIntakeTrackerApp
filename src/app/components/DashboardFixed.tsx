@@ -350,19 +350,39 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
 
   // Social sharing functions
   const shareToTwitter = () => {
-    const text = `I'm staying hydrated with HydroTracker! 💧\n\n🔥 Current streak: ${streakData.current} days\n📊 Today's progress: ${Math.round(progressPercentage)}%\n🎯 Goal: ${dailyGoalInUnit.toFixed(1)} ${getUnitLabel(profile!.unit)}\n\n#HydroTracker #StayHydrated`;
+    if (!profile) return;
+    const text = [
+      "I'm staying hydrated with HydroTracker! 💧",
+      "",
+      `🔥 Current streak: ${streakData.current} days`,
+      `📊 Today's progress: ${Math.round(progressPercentage)}%`,
+      `🎯 Goal: ${dailyGoalInUnit.toFixed(1)} ${getUnitLabel(profile.unit)}`,
+      "",
+      "#HydroTracker #StayHydrated"
+    ].join('\n');
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=550,height=420');
   };
 
   const shareToFacebook = () => {
+    if (!profile) return;
     const text = `I'm staying hydrated with HydroTracker! My current streak is ${streakData.current} days and I'm ${Math.round(progressPercentage)}% towards today's goal!`;
     const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}&quote=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=550,height=420');
   };
 
   const copyShareText = async () => {
-    const text = `🌊 HydroTracker Stats 🌊\n\n💧 Current Streak: ${streakData.current} days\n🏆 Best Streak: ${streakData.best} days\n📊 Today's Progress: ${Math.round(progressPercentage)}%\n✨ Amount: ${totalTodayInUnit.toFixed(1)} / ${dailyGoalInUnit.toFixed(1)} ${getUnitLabel(profile!.unit)}\n\nStay hydrated! 💪`;
+    if (!profile) return;
+    const text = [
+      "🌊 HydroTracker Stats 🌊",
+      "",
+      `💧 Current Streak: ${streakData.current} days`,
+      `🏆 Best Streak: ${streakData.best} days`,
+      `📊 Today's Progress: ${Math.round(progressPercentage)}%`,
+      `✨ Amount: ${totalTodayInUnit.toFixed(1)} / ${dailyGoalInUnit.toFixed(1)} ${getUnitLabel(profile.unit)}`,
+      "",
+      "Stay hydrated! 💪"
+    ].join('\n');
     
     try {
       await navigator.clipboard.writeText(text);
@@ -853,7 +873,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
 
         {/* Weekly View */}
         {showWeeklyView && (
-          <div className="bg-white rounded-2xl shadow-lg p-6">
+          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
             <h2 className="text-gray-900 mb-4">Weekly Overview</h2>
             <div className="space-y-4">
               {getWeeklyData().map((day) => (
