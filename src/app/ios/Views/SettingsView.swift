@@ -9,10 +9,13 @@ struct SettingsView: View {
     @State private var selectedUnit: WaterUnit = .cups
     @State private var customGoal: String = ""
     @State private var reminderInterval: Int = 60
-    @State private var phoneNumber: String = ""
     @State private var isSaving = false
     @State private var showDeleteConfirmation = false
     @State private var isDeleting = false
+    @State private var showChangePassword = false
+    @State private var newPassword = ""
+    @State private var confirmPassword = ""
+    @State private var isChangingPassword = false
     
     var body: some View {
         NavigationView {
@@ -66,6 +69,12 @@ struct SettingsView: View {
                     .listRowBackground(Color.blue)
                 }
                 
+                Section(header: Text("Security")) {
+                    Button("Change Password") {
+                        showChangePassword = true
+                    }
+                }
+                
                 Section(header: Text("Account Management")) {
                     Button("Sign Out") {
                         manager.isAuthenticated = false
@@ -87,6 +96,16 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .navigationBarItems(trailing: Button("Done") { dismiss() })
+            .alert("Change Password", isPresented: $showChangePassword) {
+                SecureField("New Password", text: $newPassword)
+                SecureField("Confirm Password", text: $confirmPassword)
+                Button("Cancel", role: .cancel) { }
+                Button("Update") {
+                    performPasswordChange()
+                }
+            } message: {
+                Text("Please enter your new password below.")
+            }
             .alert("Delete Account?", isPresented: $showDeleteConfirmation) {
                 Button("Cancel", role: .cancel) { }
                 Button("Delete Everything", role: .destructive) {
@@ -127,6 +146,22 @@ struct SettingsView: View {
             } catch {
                 print("Error saving: \(error)")
                 isSaving = false
+            }
+        }
+    }
+
+    func performPasswordChange() {
+        guard newPassword == confirmPassword, newPassword.count >= 6 else { return }
+        isChangingPassword = true
+        Task {
+            do {
+                try await manager.changePassword(newPassword: newPassword)
+                isChangingPassword = false
+                newPassword = ""
+                confirmPassword = ""
+            } catch {
+                print("Error changing password: \(error)")
+                isChangingPassword = false
             }
         }
     }

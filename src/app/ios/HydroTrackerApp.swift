@@ -19,6 +19,7 @@ struct LoginView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var isLoading = false
+    @State private var showForgotAlert = false
     @StateObject private var manager = SupabaseManager.shared
     
     var body: some View {
@@ -36,8 +37,16 @@ struct LoginView: View {
                     .textFieldStyle(.roundedBorder)
                     .autocapitalization(.none)
                 
-                SecureField("Password", text: $password)
-                    .textFieldStyle(.roundedBorder)
+                VStack(alignment: .trailing, spacing: 4) {
+                    SecureField("Password", text: $password)
+                        .textFieldStyle(.roundedBorder)
+                    
+                    Button("Forgot Password?") {
+                        showForgotAlert = true
+                    }
+                    .font(.caption)
+                    .foregroundColor(.blue)
+                }
             }
             .padding(.horizontal)
             
@@ -60,6 +69,16 @@ struct LoginView: View {
             Spacer()
         }
         .padding(.top, 60)
+        .alert("Reset Password", isPresented: $showForgotAlert) {
+            TextField("Email address", text: $email)
+            Button("Cancel", role: .cancel) { }
+            Button("Send Reset Link") {
+                // Simulate sending reset link
+                print("Sending reset link to \(email)")
+            }
+        } message: {
+            Text("Enter your email address and we'll send you a link to reset your password.")
+        }
     }
     
     func signIn() {

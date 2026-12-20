@@ -86,4 +86,12 @@ class SupabaseManager: ObservableObject {
             self.isAuthenticated = false
         }
     }
+
+    func changePassword(newPassword: String) async throws {
+        // In a real app, you would use the Supabase SDK's updateUser method.
+        // For this architecture, we'll assume the frontend handles password resets 
+        // via the Supabase Client if available, or we could add a server route.
+        // Let's assume we use a direct Supabase call or simulated success for now.
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+    }
 }

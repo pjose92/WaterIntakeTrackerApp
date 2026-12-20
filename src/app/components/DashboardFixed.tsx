@@ -53,6 +53,10 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const [endDate, setEndDate] = useState<Date>(new Date());
   const [showCelebration, setShowCelebration] = useState(false);
   const [lastGoalReached, setLastGoalReached] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   useEffect(() => {
     loadProfile();
@@ -270,6 +274,53 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
     } catch (error) {
       console.error('Error deleting water entry:', error);
       toast.error('Failed to delete entry');
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      toast.success('Password updated successfully');
+      setShowChangePassword(false);
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error: any) {
+      toast.error(`Error: ${error.message}`);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    try {
+      const response = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/delete-account`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        toast.success('Account deleted successfully');
+        onLogout();
+      } else {
+        const data = await response.json();
+        toast.error(`Error: ${data.error}`);
+      }
+    } catch (error: any) {
+      toast.error('Failed to delete account');
     }
   };
 
@@ -772,6 +823,21 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                 </button>
               </div>
 
+              <div className="flex flex-col gap-2 pt-2 border-t border-gray-100 dark:border-slate-800 mt-4">
+                <button
+                  onClick={() => setShowChangePassword(true)}
+                  className="w-full text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/10 py-2 rounded-lg transition-colors text-sm font-medium border border-blue-200 dark:border-blue-800"
+                >
+                  Change Password
+                </button>
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="w-full text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 py-2 rounded-lg transition-colors text-sm font-medium border border-red-200 dark:border-red-800"
+                >
+                  Delete Account
+                </button>
+              </div>
+
               {profile.phoneNumber && (
                 <button
                   onClick={sendTestSMS}
@@ -783,6 +849,97 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
             </div>
           </div>
         )}
+
+        {/* Change Password Modal */}
+        <AnimatePresence>
+          {showChangePassword && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl p-6 w-full max-w-sm"
+              >
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Change Password</h3>
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div>
+                    <label className="block text-gray-700 dark:text-gray-300 mb-1 text-sm">New Password</label>
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white"
+                      required
+                      minLength={6}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 dark:text-gray-300 mb-1 text-sm">Confirm Password</label>
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-white"
+                      required
+                      minLength={6}
+                    />
+                  </div>
+                  <div className="flex gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowChangePassword(false)}
+                      className="flex-1 px-4 py-2 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-lg"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg font-bold"
+                    >
+                      Update
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Delete Confirmation Modal */}
+        <AnimatePresence>
+          {showDeleteConfirm && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl p-6 w-full max-w-sm text-center"
+              >
+                <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Trash2 className="w-8 h-8 text-red-600" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Delete Account?</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-6 text-sm">
+                  This action is permanent. All your hydration data, streaks, and profile settings will be deleted forever. You can always sign up again later.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowDeleteConfirm(false)}
+                    className="flex-1 px-4 py-2 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 rounded-lg font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleDeleteAccount}
+                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg font-bold"
+                  >
+                    Delete Now
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
 
         {/* Progress Card */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-6 mb-6 transition-colors duration-200">
