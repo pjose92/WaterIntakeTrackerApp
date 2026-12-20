@@ -4,8 +4,8 @@ class SupabaseManager: ObservableObject {
     static let shared = SupabaseManager()
     
     // Replace with your actual project info
-    let projectId = "your-project-id"
-    let publicAnonKey = "your-public-anon-key"
+    let projectId = "noewygbkzyzopxpbvdph"
+    let publicAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5vZXd5Z2Jrenl6b3B4cGJ2ZHBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYyNzgzMTUsImV4cCI6MjA4MTg1NDMxNX0.DXp2eZi9gAtrCFHB0ZuJdbdYACyq1W5mdDiw6s1w-yM"
     let functionId = "make-server-9f8cc048"
     
     @Published var sessionToken: String?
