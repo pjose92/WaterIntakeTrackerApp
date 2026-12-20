@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var selectedUnit: WaterUnit = .cups
     @State private var customGoal: String = ""
     @State private var reminderInterval: Int = 60
+    @State private var phoneNumber: String = ""
     @State private var isSaving = false
     @State private var showDeleteConfirmation = false
     @State private var isDeleting = false

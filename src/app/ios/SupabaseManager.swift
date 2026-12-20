@@ -1,4 +1,6 @@
 import Foundation
+import Combine
+import SwiftUI
 
 class SupabaseManager: ObservableObject {
     static let shared = SupabaseManager()
