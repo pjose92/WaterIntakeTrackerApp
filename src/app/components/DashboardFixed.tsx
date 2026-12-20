@@ -384,13 +384,22 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
       "Stay hydrated! 💪"
     ].join('\n');
     
+    // Try clipboard API, but catch errors and use fallback
+    let copied = false;
+    
     try {
-      // Try modern Clipboard API first
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
-        alert('Copied to clipboard! Share your achievement with friends.');
-      } else {
-        // Fallback for browsers that block clipboard API
+        copied = true;
+      }
+    } catch (err) {
+      console.error('Clipboard API failed:', err);
+      // Will use fallback below
+    }
+    
+    // Fallback method for browsers that block clipboard API
+    if (!copied) {
+      try {
         const textArea = document.createElement('textarea');
         textArea.value = text;
         textArea.style.position = 'fixed';
@@ -399,19 +408,22 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
-        try {
-          document.execCommand('copy');
-          alert('Copied to clipboard! Share your achievement with friends.');
-        } catch (execErr) {
-          console.error('Fallback copy failed:', execErr);
-          alert('Could not copy to clipboard. Please copy manually:\n\n' + text);
-        }
+        const successful = document.execCommand('copy');
         document.body.removeChild(textArea);
+        
+        if (successful) {
+          copied = true;
+        }
+      } catch (execErr) {
+        console.error('Fallback copy failed:', execErr);
       }
-    } catch (err) {
-      console.error('Failed to copy:', err);
-      // Show the text in an alert so users can manually copy it
-      alert('Could not copy to clipboard. Please copy manually:\n\n' + text);
+    }
+    
+    // Show appropriate message
+    if (copied) {
+      alert('✅ Copied to clipboard! Share your achievement with friends.');
+    } else {
+      alert('📋 Please copy manually:\n\n' + text);
     }
   };
 
