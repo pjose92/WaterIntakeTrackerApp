@@ -1,6 +1,6 @@
 # HydroTracker
 
-Standalone React, Vite, TypeScript and Tailwind CSS application.
+Cross-platform hydration application using a pnpm monorepo.
 
 ## Development
 
@@ -12,18 +12,19 @@ Standalone React, Vite, TypeScript and Tailwind CSS application.
 - Production build: pnpm build
 - Production preview: pnpm preview
 
-## Key Files
+## Architecture
 
-- src/main.tsx - Browser entry point
-- vite.config.ts - Standalone Vite configuration
-- package.json - Project dependencies and scripts
-- .mise.toml - Toolchain versions
+- apps/web: React, Vite and Tailwind CSS web application
+- apps/mobile: Reserved for Expo and React Native
+- packages: Future shared application logic and types
+- supabase: Backend functions and future database migrations
+- legacy: Archived SwiftUI and Figma prototype code
 
-## Figma
+Web production output: apps/web/dist
 
-Original Figma metadata and the legacy build wrapper
-are retained for reference and compatibility.
-The standard application build does not depend on them.
+Legacy Figma configuration is retained for reference only.
+The original Figma export and deployment workflow is no
+longer the supported application build workflow.
 
 ## Project Guidelines
 
