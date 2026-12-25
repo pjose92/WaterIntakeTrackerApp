@@ -1,18 +1,31 @@
-# Water Intake Tracker App
+# HydroTracker
 
-React + Vite + Tailwind CSS project running inside Figma Make.
+Standalone React, Vite, TypeScript and Tailwind CSS application.
 
-## Development Server
+## Development
 
-A Vite development server is always running on `$PORT` (default 8443). Source changes
-are reflected through hot reload.
+- Node.js: 22.x
+- Package manager: pnpm 10.34.3
+- Install: pnpm install --frozen-lockfile
+- Development: pnpm dev
+- Type checking: pnpm typecheck
+- Production build: pnpm build
+- Production preview: pnpm preview
 
 ## Key Files
 
-- `src/main.tsx` - Browser entry point
-- `vite.figma.config.ts` - Figma Make wrapper configuration
-- `.mise.toml` - Toolchain versions
+- src/main.tsx - Browser entry point
+- vite.config.ts - Standalone Vite configuration
+- package.json - Project dependencies and scripts
+- .mise.toml - Toolchain versions
+
+## Figma
+
+Original Figma metadata and the legacy build wrapper
+are retained for reference and compatibility.
+The standard application build does not depend on them.
 
 ## Project Guidelines
 
-Read and always follow the instructions in the [project guidelines](guidelines/Guidelines.md) unless the user requests otherwise.
+Follow the instructions in guidelines/Guidelines.md
+unless the user requests otherwise.
