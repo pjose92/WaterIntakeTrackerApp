@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { projectId } from '../utils/supabase/info';
+import { supabase } from '../utils/supabase/client';
 import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award, Flame, Share2, Copy, Moon, Sun, Download, PlusCircle } from 'lucide-react';
 import { Facebook, Twitter } from 'lucide-react-0.487.0';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -1395,7 +1396,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                 <DatePicker
                   id="singleDate"
                   selected={selectedDate}
-                  onChange={(date) => setSelectedDate(date as Date)}
+                  onChange={(date: Date | null) => { if (date) setSelectedDate(date); }}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -1410,7 +1411,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   <DatePicker
                     id="startDate"
                     selected={startDate}
-                    onChange={(date) => setStartDate(date as Date)}
+                    onChange={(date: Date | null) => { if (date) setStartDate(date); }}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1421,7 +1422,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
                   <DatePicker
                     id="endDate"
                     selected={endDate}
-                    onChange={(date) => setEndDate(date as Date)}
+                    onChange={(date: Date | null) => { if (date) setEndDate(date); }}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
