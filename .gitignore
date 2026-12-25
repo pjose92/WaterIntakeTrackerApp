@@ -19,3 +19,10 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# Automated testing artifacts
+coverage/
+playwright-report/
+test-results/
+playwright/.cache/
+.vitest/
