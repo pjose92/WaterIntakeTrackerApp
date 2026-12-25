@@ -7,7 +7,7 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { motion, AnimatePresence } from 'motion/react';
-import { toast } from "sonner-2.0.3";
+import { toast } from "sonner";
 
 interface DashboardProps {
   accessToken: string;
