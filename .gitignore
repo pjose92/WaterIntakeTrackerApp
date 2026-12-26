@@ -26,3 +26,6 @@ playwright-report/
 test-results/
 playwright/.cache/
 .vitest/
+
+# Allow placeholder environment configuration
+!apps/web/.env.example
