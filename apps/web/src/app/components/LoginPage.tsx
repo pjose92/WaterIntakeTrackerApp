@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../utils/supabase/client';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { supabaseUrl, publicAnonKey } from '../utils/supabase/info';
 import { Droplet, Eye, EyeOff } from 'lucide-react';
 
 export function LoginPage() {
@@ -78,7 +78,7 @@ export function LoginPage() {
 
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/signup`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/signup`,
         {
           method: 'POST',
           headers: {

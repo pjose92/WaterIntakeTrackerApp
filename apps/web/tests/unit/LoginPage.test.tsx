@@ -17,7 +17,7 @@ vi.mock("../../src/app/utils/supabase/client", () => ({
 
 // Avoid loading real backend configuration.
 vi.mock("../../src/app/utils/supabase/info", () => ({
-  projectId: "test-project",
+  supabaseUrl: "https://hydrotracker-test.invalid",
   publicAnonKey: "test-key",
 }))
 
