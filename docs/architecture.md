@@ -87,7 +87,6 @@ verified in downstream epics.
 ## Existing technical debt
 
 - Migrate prototype key-value storage to PostgreSQL.
-- Move embedded Supabase configuration to environment variables.
 - Decompose the dashboard into maintainable components.
 - Resolve existing ESLint warnings.
 - Optimize the web JavaScript bundle.

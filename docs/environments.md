@@ -5,60 +5,67 @@
 | Environment | Purpose |
 | --- | --- |
 | Local | Developer implementation and testing |
-| CI | Automated quality checks |
+| CI | Automated quality checks with dummy configuration |
 | Staging | Integration testing and release validation |
 | Production | Live customer-facing applications |
 
 Staging and production will use separate Supabase projects,
-databases, credentials, and deployment configurations.
+databases, and deployment configurations.
 
-These environments have not yet been provisioned or verified.
+Staging and production infrastructure will be provisioned
+during downstream epics.
 
-## Planned web environment variables
+## Web environment variables
 
 | Variable | Purpose |
 | --- | --- |
 | VITE_SUPABASE_URL | Supabase project URL |
 | VITE_SUPABASE_ANON_KEY | Client-safe public anonymous key |
 
-The example file at apps/web/.env.example contains placeholders.
+## Local setup
 
-After environment-based configuration is implemented, local
-configuration values will be stored in apps/web/.env.local.
+From the repository root:
 
-## Current implementation
+    cp -n apps/web/.env.example apps/web/.env.local
 
-The existing prototype uses generated Supabase configuration
-located at:
+Replace the placeholder values with the appropriate development
+Supabase configuration.
+
+The application requires both environment variables at runtime.
+Missing configuration causes an explicit startup error.
+
+Vite embeds these public values into the web application at build
+time. Rebuild the application when changing deployment environments.
+
+The configuration is centralized in:
 
     apps/web/src/app/utils/supabase/info.tsx
 
-The example environment file defines the proposed configuration
-contract and is not yet consumed by the application.
-
-Environment-based configuration must be implemented before
-engineering foundation sign-off.
-
 ## Security requirements
 
-- Never commit real secrets or local environment files.
+- Never commit secrets or local environment files.
 - Never expose service-role keys or database passwords to clients.
-- All VITE-prefixed variables are publicly accessible in the
-  browser bundle.
+- All VITE-prefixed variables are publicly accessible.
 - Public anonymous keys do not replace database access controls.
-- Enforce user ownership through row-level security.
+- Enforce data ownership through database row-level security.
 - Store deployment secrets in approved secret stores.
 - Never use production customer data in automated tests.
 
 ## Automated testing
 
-Unit tests mock the Supabase authentication client.
+Unit tests mock the authentication client and test environment
+configuration independently.
 
-Current Playwright smoke tests block external browser requests
-and do not require production Supabase credentials.
+Playwright and GitHub Actions use dummy Supabase configuration
+with a non-resolving test domain.
 
-Integration tests against an isolated backend will be introduced
-during the secure backend milestone.
+Browser smoke tests block external network requests.
+
+CI builds are validation artifacts, not production deployment
+artifacts.
+
+Backend integration tests against an isolated Supabase project
+will be introduced during the secure backend milestone.
 
 ## Deployment targets
 
@@ -68,5 +75,4 @@ during the secure backend milestone.
 | iOS | TestFlight and Apple App Store |
 | Android | Google Play testing and production release |
 
-Deployment infrastructure will be configured during downstream
-epics.
+Deployment infrastructure remains pending.

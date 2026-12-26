@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from './utils/supabase/client';
-import { projectId } from './utils/supabase/info';
+import { supabaseUrl } from './utils/supabase/info';
 import { LoginPage } from './components/LoginPage';
 import { ProfileSetup } from './components/ProfileSetup';
 import { Dashboard } from './components/DashboardFixed';
@@ -59,7 +59,7 @@ export default function App() {
   const checkUserProfile = async (accessToken: string) => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/profile`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/profile`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,

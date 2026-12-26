@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { projectId } from '../utils/supabase/info';
+import { supabaseUrl } from '../utils/supabase/info';
 import { supabase } from '../utils/supabase/client';
 import { Droplet, Plus, LogOut, Settings, TrendingUp, Edit2, Trash2, Check, X, Calendar, Info, ChevronLeft, ChevronRight, Undo2, Award, Flame, Share2, Copy, Moon, Sun, Download, PlusCircle } from 'lucide-react';
 import { Facebook, Twitter } from 'lucide-react-0.487.0';
@@ -103,7 +103,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const loadProfile = async () => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/profile`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/profile`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -129,7 +129,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const loadEntries = async () => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/water-entries`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/water-entries`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -149,7 +149,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const addWaterEntry = async (amount: number) => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/water-entries`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/water-entries`,
         {
           method: 'POST',
           headers: {
@@ -175,7 +175,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const updateReminderInterval = async () => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/profile`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/profile`,
         {
           method: 'PUT',
           headers: {
@@ -207,7 +207,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const sendTestSMS = async () => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/send-reminder`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/send-reminder`,
         {
           method: 'POST',
           headers: {
@@ -232,7 +232,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const updateWaterEntry = async (timestamp: number, newAmount: number) => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/water-entries`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/water-entries`,
         {
           method: 'PUT',
           headers: {
@@ -258,7 +258,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const deleteWaterEntry = async (timestamp: number) => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/water-entries`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/water-entries`,
         {
           method: 'DELETE',
           headers: {
@@ -313,7 +313,7 @@ export function Dashboard({ accessToken, onLogout }: DashboardProps) {
   const handleDeleteAccount = async () => {
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/delete-account`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/delete-account`,
         {
           method: 'DELETE',
           headers: {

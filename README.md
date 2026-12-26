@@ -63,14 +63,21 @@ HydroTracker v1.0 is under active development.
     npm install -g pnpm@10.34.3
     pnpm install --frozen-lockfile
 
+Configure your local environment:
+
+    cp -n apps/web/.env.example apps/web/.env.local
+
+Replace the placeholder values with your development Supabase
+project URL and public anonymous key. Do not commit .env.local.
+
 Start the development server:
 
     pnpm dev
 
 Open http://127.0.0.1:8443.
 
-The prototype currently references its original Supabase
-project. Do not use real customer data during development.
+The web application uses environment-based Supabase configuration.
+Do not use real customer data during development.
 
 ## Production build
 

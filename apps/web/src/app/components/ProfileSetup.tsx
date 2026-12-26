@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { projectId } from '../utils/supabase/info';
+import { supabaseUrl } from '../utils/supabase/info';
 import { UserCircle } from 'lucide-react';
 
 interface ProfileSetupProps {
@@ -24,7 +24,7 @@ export function ProfileSetup({ accessToken, onComplete }: ProfileSetupProps) {
 
     try {
       const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-9f8cc048/profile`,
+        `${supabaseUrl}/functions/v1/make-server-9f8cc048/profile`,
         {
           method: 'POST',
           headers: {
